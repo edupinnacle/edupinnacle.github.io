@@ -928,7 +928,9 @@ function nmDlg(id){const all=navGroups();let nm=id;all.forEach(g=>g.leaves.forEa
   try{await save(()=>S.db.doc('meta/navmap').set({g,at:Date.now(),by:(S.me&&S.me.id)||''}));unbusy();toast('Saved ✔ — menu updated',3000);refresh()}catch(e){toast('Not saved: '+errMsg(e),7000)}}}
 const navLab=()=>((S.meta&&S.meta.navlab)||{}).n||{};
 const navCan=()=>!!S.me&&(isAdmin()||['acad','mgmt'].includes(S.me.cat));
-function navGroups1(){const G=navGroupsRaw(),N=navLab();navObsInit();if(Object.keys(N).length)G.forEach(g=>{g.leaves=g.leaves.map(l=>N[l.id]?Object.assign({},l,{nm:N[l.id]}):l)});return G}
+function navGroups1(){const G=navGroupsRaw(),N=navLab();navObsInit();if(Object.keys(N).length)G.forEach(g=>{g.leaves=g.leaves.map(l=>N[l.id]?Object.assign({},l,{nm:N[l.id]}):l)});
+ if(S.me&&S.me.cat==='teacher'&&!isAdmin()&&!(CAPS.teacher||[]).includes('all')){G.forEach(g=>{g.leaves=g.leaves.filter(l=>{const sc=accScope(Object.assign({g:g.nm},l),S.me);return l.id==='xcls'||(sc.indexOf('Own ')===0&&!['fup','fdst','fdmsg','feesys','recov'].includes(l.id))})});return G.filter(g=>g.leaves.length)}
+ return G}
 function navOrig(id){let nm='';navGroupsRaw().forEach(g=>g.leaves.forEach(l=>{if(l.id===id&&!nm)nm=l.nm}));return nm}
 function navObsInit(){if(window.__navObs)return;const v=document.getElementById('view');if(!v||!window.MutationObserver)return;window.__navObs=1;let busyF=0;new MutationObserver(()=>{if(busyF)return;const N=navLab(),nn=N[S.tab];if(!nn)return;const h=v.querySelector('h2');if(!h)return;const o=navOrig(S.tab);if(!o||o===nn)return;const t=h.firstChild;if(t&&t.nodeType===3&&t.nodeValue.trim().startsWith(o)){busyF=1;t.nodeValue=t.nodeValue.replace(o,nn);busyF=0}}).observe(v,{childList:true})}
 function navNames(save){const d={n:save,at:Date.now(),by:(S.me&&S.me.id)||''};return S.db.doc('meta/navlab').set(d)}
@@ -8881,7 +8883,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v331';
+const APP_BUILD='due-v333';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
