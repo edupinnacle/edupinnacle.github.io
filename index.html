@@ -400,7 +400,7 @@ const tc=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[
 const ORDER=['Play Group','Nursery','Jr. KG','Sr. KG','1','2','3','4','5','6','7','8','9','10'];
 const parseDate=v=>{v=String(v==null?'':v).trim();if(!v)return'';let m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/),y,mo,d;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(!m)return'';d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=y>50?1900:2000}if(mo<1||mo>12||d<1||d>31)return'';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
 const fmtDate=iso=>{const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
-const admYear=s=>{const m=String((s&&s.adm)||'').match(/^(\d{4})-(\d{2})/);if(!m)return 0;const y=+m[1];return y>=1990&&y<=new Date().getFullYear()+1?y:0};
+const admYear=s=>{const raw=String((s&&s.adm)||'');const m=raw.match(/^(\d{4})-(\d{2})/)||String(parseDate(raw)||'').match(/^(\d{4})-(\d{2})/);if(!m)return 0;const y=+m[1];return y>=1990&&y<=new Date().getFullYear()+1?y:0};
 const admSess=s=>{const y=admYear(s);if(!y)return 0;const mo=+String(s.adm).slice(5,7);return mo>=4?y:y-1};
 const srFull=s=>{const sr=String((s&&s.sr)||'').trim();if(!sr)return'';const y=admYear(s);if(!y)return sr;const yy=String(y).slice(-2);return sr.endsWith('/'+yy)?sr:sr+'/'+yy};
 const curSess=()=>{const m=String((S.settings&&S.settings.session)||'').match(/\d{4}/);if(m)return +m[0];const d=new Date();return d.getMonth()>=3?d.getFullYear():d.getFullYear()-1};
@@ -851,6 +851,26 @@ async function trashRestore(id){const sn=await S.db.doc('trash/'+id).get();if(!s
 async function binStudent(st){if(/^DEMO-/.test(st.id))return;const ph=S.thumbs[st.id]?await fullPhoto(st.id):null;const d={s:pack(st),cls:st.cls,ckey:st.ckey,at:Date.now(),by:(S.me&&S.me.name)||'',th:(S.thumbs[st.id]||{}).d||'',ph:ph||'',rte:st.rte?1:0,dob:(S.priv[st.id]||{}).dob||''};if(JSON.stringify(d).length>900000)d.ph='';const bid=cleanId(st.id+'_'+d.at);await enqueue(()=>S.db.doc('bin/'+bid).set(d));return bid}
 async function purgeBin(){return;try{const old=await S.db.query('bin',{where:[['at','<',Date.now()-30*864e5]],limit:100});for(const d of old)await enqueue(()=>S.db.doc('bin/'+d.id).delete())}catch(e){}}
 async function autoBak(keys,label){if(!isAdmin())return;const at=Date.now(),ks=keys.filter(k=>S.classes[k]);for(const k of ks){const c=S.classes[k];await enqueue(()=>S.db.doc('bak/'+k).set({at,name:c.name,doc:c,job:label}))}await enqueue(()=>S.db.doc('meta/lastjob').set({at,job:label,keys:ks}))}
+// ===== v341: duplicate warning while a child is being entered =====
+function dupMatches(n,old){const nz=x=>fsNorm(x),nm=nz(n.name),fa=nz(n.father),sr=String(n.sr||'').trim(),sp=parseInt(n.spec,10)||0;if(!nm)return[];
+ if(old){const same=nz(old.name)===nm&&nz(old.father)===fa&&String(old.sr||'').trim()===sr&&(parseInt(old.spec,10)||0)===sp;if(same)return[]}
+ const T=s=>nz(s).split(' ').filter(w=>w.length>1),A=T(n.name),out=[];
+ allStudents(true).forEach(x=>{if(x.id===n.id)return;const r=[],xn=nz(x.name),xf=nz(x.father),B=T(x.name);
+  if(xn===nm&&fa&&xf===fa)r.push('Same name and same father');
+  else if(fa&&xf===fa&&A.length>=2&&B.length>=2&&(A.every(w=>B.includes(w))||B.every(w=>A.includes(w))))r.push('Very similar name and same father');
+  else if(xn===nm&&nz(x.cls)===nz(n.cls))r.push('Same name in the same class');
+  if(sr&&String(x.sr||'').trim()===sr)r.push('Same SR number ('+sr+')');
+  if(sp&&(parseInt(x.spec,10)||0)===sp)r.push('Same Special ID ('+sp+')');
+  if(r.length)out.push({s:x,r})});return out}
+function dupPopup(n,M){return new Promise(res=>{const old=document.getElementById('dupov');if(old)old.remove();const o=document.createElement('div');o.id='dupov';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+ const th=s=>S.thumbs&&S.thumbs[s.id]&&S.thumbs[s.id].d?`<img src="${S.thumbs[s.id].d}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 44px">`:'';
+ o.innerHTML=`<div style="background:var(--card,#fff);color:var(--fg,#111);border-radius:14px;max-width:460px;width:100%;max-height:88vh;overflow:auto;padding:14px;border:3px solid #dc2626"><div style="font-size:18px;font-weight:800;color:#b91c1c">⚠ Possible duplicate entry</div>
+<p class="small" style="margin:6px 0">You are saving <b>${esc(tc(n.name||''))}</b>${n.father?' · '+esc(tc(n.father)):''}${n.cls?' · '+esc(n.cls):''}${n.sr?' · SR '+esc(n.sr):''}${n.spec?' · Special ID '+esc(n.spec):''}. The app already has ${M.length===1?'a child':M.length+' children'} that look the same:</p>
+${M.slice(0,5).map(m=>`<div style="border:1px solid #fca5a5;background:#fef2f2;border-radius:10px;padding:8px;margin:6px 0;display:flex;gap:8px;color:#111">${th(m.s)}<div style="min-width:0"><b>${esc(tc(m.s.name))}</b> · ${esc(m.s.cls)}${m.s.father?' · '+esc(tc(m.s.father)):''}<br><span class="small">SR ${esc(m.s.sr||'—')} · Special ID ${esc(m.s.spec||'—')}${m.s.left?' · <b>left</b>':''}${m.s.rte?' · RTE':''}</span><br><span class="small" style="color:#b91c1c"><b>${m.r.map(esc).join(' · ')}</b></span></div></div>`).join('')}
+<p class="small muted" style="margin:6px 0">If this is the same child, go back and open the existing record instead. Twins or cousins with the same name are the only reason to save anyway.</p>
+<div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" id="dup_b">← Go back and check</button><button class="btn sec grow" id="dup_s">Save anyway (different child)</button></div></div>`;
+ document.body.appendChild(o);const done=v=>{o.remove();res(v)};document.getElementById('dup_b').onclick=()=>done(false);document.getElementById('dup_s').onclick=()=>done(true)})}
+async function saveStudentChk(n,old){let M=[];try{M=dupMatches(n,old)}catch(e){M=[]}if(M.length){const ok=await dupPopup(n,M);if(!ok){const e=new Error('Not saved yet — please check the possible duplicate first.');e.dupCancel=true;throw e}}return saveStudent(n,old)}
 async function saveStudent(n,old){const key=classKey(n.cls);const cur=S.classes[key]||{name:n.cls,students:[]};
  if(!old&&FF('autonum')&&!String(n.att||'').trim()&&drClsKind(n.cls)!=='odd'&&drClsKind(n.cls)!=='nosec'){const mx=Math.max(0,...(cur.students||[]).map(s=>parseInt(s.att,10)||0));n.att=String(mx+1);if(!String(n.roll||'').trim()){const r=drClsKind(n.cls)==='pre'?drPreRoll(n.cls,mx+1):drRollOf(n.cls,mx+1);if(r)n.roll=r}}
  const ns=(cur.students||[]).filter(s=>s.id!==n.id);ns.push(pack(n));const doc=cdoc(cur,{students:ns});await writeClass(doc);S.classes[key]=doc;
@@ -5169,7 +5189,7 @@ function rwAddDlg(){const cls=Object.values(S.classes).map(c=>c.name).filter(n=>
  $('#ra_s2').onclick=()=>{const g=i=>$('#'+i).value.trim();const cl=g('ra_c'),nm=g('ra_n'),gen=g('ra_g');if(!cl)return toast('Choose the class.',3000);if(!nm)return toast("Write the child's name.",3000);if(!gen)return toast('Choose boy or girl.',3000);
   const mb=x=>{const dg=String(x||'').replace(/\D/g,'');return dg?(dg.length>=10?dg.slice(-10):null):''},p=mb(g('ra_p')),q=mb(g('ra_q'));if(p===null||q===null)return toast('A mobile number must have 10 digits.',4000);
   const n={id:newId(),name:tc(nm),cls:cl,roll:'',father:tc(g('ra_f')),mother:tc(g('ra_m')),contact:p,contact2:q,village:vu(g('ra_v')),gender:gen,cat2:g('ra_s'),adm:g('ra_d'),rdoc:g('ra_t')};
-  const go=async()=>{busy('Saving…');try{await saveStudent(n,null);await setRte(n.id,true,true);unbusy();toast('Added ✔ '+n.name+' ('+n.id+'-R)',4000)}catch(er){unbusy();toast('Not saved: '+errMsg(er),8000);return}refresh();if(S.tab==='rtew')rwView()};
+  const go=async()=>{busy('Saving…');try{await saveStudentChk(n,null);await setRte(n.id,true,true);unbusy();toast('Added ✔ '+n.name+' ('+n.id+'-R)',4000)}catch(er){unbusy();toast('Not saved: '+errMsg(er),8000);return}refresh();if(S.tab==='rtew')rwView()};
   const lc=x=>String(x||'').trim().toLowerCase(),du=allStudents().find(x=>lc(x.name)===lc(n.name)&&lc(x.father)===lc(n.father));
   if(du)ask('<b>'+esc(du.name)+'</b> (father '+esc(tc(du.father)||'—')+', Class '+esc(du.cls)+') is already in the school list.<br>Add this child again?',go,'Add anyway');else go()}}
 async function rwFeeImport(f){try{await lib('XLSX');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});if(!rows.length)return toast('The file is empty.',4000);
@@ -6272,7 +6292,7 @@ ${adm?`<label class="f">Student ID ${isNew?'(auto-generated; you can change it)'
   if(g('adm')&&!parseDate(g('adm')))return toast('Admission date is not valid.');
   if(n.cls&&n.roll){const dup=allStudents().find(s=>s.id!==(st.id||n.id)&&s.cls===n.cls&&s.roll===n.roll);if(dup)return toast(`Roll ${n.roll} in this class already belongs to "${dup.name}".`,5000)}
   if(adm){if(!n.id)return toast('ID is invalid.');if(isNew&&findStudent(n.id))return toast('This ID already belongs to another student.');
-   {const vr=await villageGate(n.village);if(vr==='back')return}$('#es').disabled=true;try{{const f=sadFill(isNew?{}:st,n);Object.keys(f).forEach(k=>{if(!String(n[k]||'').trim())n[k]=f[k]})}await saveStudent(Object.assign(n,isNew?{}:{hold:st.hold,left:st.left}),isNew?null:st);
+   {const vr=await villageGate(n.village);if(vr==='back')return}$('#es').disabled=true;try{{const f=sadFill(isNew?{}:st,n);Object.keys(f).forEach(k=>{if(!String(n[k]||'').trim())n[k]=f[k]})}await saveStudentChk(Object.assign(n,isNew?{}:{hold:st.hold,left:st.left}),isNew?null:st);
     if(S.contacts[n.id]){await save(()=>S.db.doc('contacts/'+n.id).delete()).catch(()=>{});delete S.contacts[n.id]}
     const dv=g('dob');if($('#e_dob')&&dv!==dob0){if(dv){const d={dob:dv,at:Date.now()};await save(()=>S.db.doc('priv/'+n.id).set(d));S.priv[n.id]=d}else if(S.priv[n.id]){await save(()=>S.db.doc('priv/'+n.id).delete());delete S.priv[n.id]}}
     if($('#e_rte'))await setRte(n.id,$('#e_rte').value==='1',true);
@@ -8753,7 +8773,7 @@ function xsAdd(k0,after){const d=$('#dlg');d.hidden=false;const cl=Object.values
  $('#xa_s').onclick=async()=>{const k=$('#xa_k').value,name=tc($('#xa_n').value.trim()),father=tc($('#xa_f').value.trim()),cls=$('#xa_c').value,fd=+$('#xa_d').value||0,note=($('#xa_t').value||'').trim();if(!name)return toast('Enter the child name.',3500);if(!fd)return toast('Enter the fee due amount.',3500);const vil=vu($('#xa_v').value.trim()),mob=mob10($('#xa_m').value)||'';
   busy('Saving…');try{
    if(pick){const pt={fsp:k,fspn:note};Object.assign(pt,fupPatch(pick,fd,'',{a:0}));if(k==='xs'&&!pick.left)pt.left={r:'left',d:today(),n:'Ex-student (fee recovery)'};await patchStudents({[pick.id]:pt},'Special fee record')}
-   else{const n={id:newId(),name,father,cls,village:vil,contact:mob,adm:fmtDate(today()),fsp:k,fspn:note,fdue:String(fd),fdt:Date.now()};if(k==='xs')n.left={r:'left',d:today(),n:'Ex-student (fee recovery)'};await saveStudent(n,null)}
+   else{const n={id:newId(),name,father,cls,village:vil,contact:mob,adm:today(),fsp:k,fspn:note,fdue:String(fd),fdt:Date.now()};if(k==='xs')n.left={r:'left',d:today(),n:'Ex-student (fee recovery)'};await saveStudentChk(n,null)}
    unbusy();toast('Saved ✔ — in the Special list',3500);if(after)after()}catch(e){unbusy();toast('Not saved: '+errMsg(e),8000)}}}
 function ptManual(N,after){const d=$('#dlg');d.hidden=false;const cl=Object.values(S.classes).map(c=>c.name).sort(cmpClass);
  d.innerHTML=`<div><b>New child at Special ID ${N}</b><p class="small muted" style="margin:4px 0">This child is not on the PSP list and not in the app. He goes into the "To be added on portal" list; the accountant adds him on the portal and marks it done.</p>
@@ -8762,7 +8782,7 @@ function ptManual(N,after){const d=$('#dlg');d.hidden=false;const cl=Object.valu
  $('#pm_x').onclick=unbusy;
  $('#pm_s').onclick=()=>{const name=tc($('#pm_n').value.trim()),father=tc($('#pm_f').value.trim()),cls=$('#pm_c').value,mob=mob10($('#pm_m').value)||'';if(!name)return toast('Enter the child name.',3500);if(!cls)return toast('Choose the class.',3500);
   const dup=allStudents(true).find(x=>fsNorm(x.name)===fsNorm(name)&&fsNorm(x.father)===fsNorm(father));
-  const go=async()=>{busy('Saving…');try{const n={id:newId(),name,father,cls,contact:mob,spec:String(N),tmp:'1',ptp:'1',adm:fmtDate(today())};await saveStudent(n,null);unbusy();toast('Saved ✔ — in the "To be added on portal" list',4000);if(after)after()}catch(e){unbusy();toast('Not saved: '+errMsg(e),8000)}};
+  const go=async()=>{busy('Saving…');try{const n={id:newId(),name,father,cls,contact:mob,spec:String(N),tmp:'1',ptp:'1',adm:today()};await saveStudentChk(n,null);unbusy();toast('Saved ✔ — in the "To be added on portal" list',4000);if(after)after()}catch(e){unbusy();toast('Not saved: '+errMsg(e),8000)}};
   if(dup)ask(`<b>${esc(dup.name)}</b> (father ${esc(dup.father)}, class ${esc(dup.cls)}) already exists in the app. Save a new child anyway?`,go,'Yes, save new');else go()}}
 async function ptMark(ids,done){const all=allStudents(true);busy('Saving…');try{const adm=isAdmin(),clr={};
  for(const id of ids){const s=all.find(x=>x.id===id);if(!s)continue;const k='ad_'+id;
@@ -8886,7 +8906,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v340';
+const APP_BUILD='due-v342';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -9019,7 +9039,7 @@ ${id&&!locked?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${
  if($('#af_x'))$('#af_x').onclick=()=>ask('Cancel this admission? It cannot be changed afterwards.',async()=>{try{const d=Object.assign({},S.admn[id],{status:'Cancelled',upd:Date.now()});await save(()=>S.db.doc('admission/'+id).set(d));S.admn[id]=d;logHist('admission',{id:'',name:o.name,cls:o.cls},'Admission cancelled');closeSheet();toast('Cancelled');viewAdmn()}catch(e){toast(errMsg(e),6000)}},'Yes, cancel');
  if($('#af_st'))$('#af_st').onclick=()=>admToStudent(id)}
 async function admToStudent(id){const a=S.admn[id];if(!a)return;const gen=a.gender==='Female'?'F':a.gender==='Male'?'M':'',cat={Gen:'GENERAL',OBC:'OBC',SC:'SC',ST:'ST'}[a.cat]||'';
- const f={name:tc(a.name),cls:a.cls,father:tc(a.father),mother:tc(a.mother),contact:a.mobile,village:vu(a.village),gender:gen,cat2:cat,adm:fmtDate(today())};if(a.bus==='No')f.nobus='1';if(a.bus==='Yes'){if(a.route1)f.route1=a.route1;if(a.route2)f.route2=a.route2;if(a.stopno)f.stopno=a.stopno}if(a.acat==='Temporary')f.tmp='1';Object.keys(f).forEach(k=>{if(!f[k])delete f[k]});
+ const f={name:tc(a.name),cls:a.cls,father:tc(a.father),mother:tc(a.mother),contact:a.mobile,village:vu(a.village),gender:gen,cat2:cat,adm:today()};if(a.bus==='No')f.nobus='1';if(a.bus==='Yes'){if(a.route1)f.route1=a.route1;if(a.route2)f.route2=a.route2;if(a.stopno)f.stopno=a.stopno}if(a.acat==='Temporary')f.tmp='1';Object.keys(f).forEach(k=>{if(!f[k])delete f[k]});
  const dup=allStudents(true).find(s=>fsNorm(s.name)===fsNorm(a.name)&&fsNorm(s.father)===fsNorm(a.father));
  const run=async()=>{try{
    if(isAdmin()){const n=Object.assign({id:newId()},f);await saveStudent(n,null);if(a.dob){const d={dob:a.dob,at:Date.now()};await save(()=>S.db.doc('priv/'+n.id).set(d));S.priv[n.id]=d}
@@ -10460,6 +10480,25 @@ ${sec('3. Same SR number on different children',R.C,'One SR number should belong
 ${sec('4. Same Special ID on different children',R.D,'One Special ID should belong to only one child. If it is the same child, merge; if not, change one ID.',1)}
 <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="dc_c">Close</button></div></div>`;
  $('#dc_c').onclick=()=>{d.hidden=true};d.querySelectorAll('[data-dopen]').forEach(a=>a.onclick=()=>{d.hidden=true;openStudent(a.dataset.dopen)});d.querySelectorAll('[data-dmg]').forEach(b=>b.onclick=()=>xsMerge(b.dataset.dmg,()=>setTimeout(dupCheck,200)))}
+function sessScan(){const all=allStudents(true),cy=new Date().getFullYear(),yr={},bad={none:[],fmt:[],future:[],odd:[]},srs={};
+ all.forEach(s=>{const raw=String(s.adm||'').trim(),y=admYear(s);if(!raw){bad.none.push(s);return}if(!/^\d{4}-\d{2}-\d{2}$/.test(raw)){bad.fmt.push(s)}if(!y){if(/^\d{4}-\d{2}-\d{2}$/.test(raw))bad.future.push(s);else if(!bad.fmt.includes(s))bad.fmt.push(s);return}
+  const iso=/^\d{4}/.test(raw)?raw:parseDate(raw);if(iso&&iso>today()){bad.future.push(s)}(yr[y]=yr[y]||[]).push(s);const n=parseInt(s.sr,10);if(n)(srs[y]=srs[y]||[]).push(n)});
+ const rng={};Object.keys(srs).forEach(y=>{const a=srs[y].sort((p,q)=>p-q);rng[y]=[a[Math.floor(a.length*.1)],a[Math.floor(a.length*.9)]]});
+ all.forEach(s=>{const y=admYear(s),n=parseInt(s.sr,10);if(!y||!n||!rng[y])return;if(n>=rng[y][0]&&n<=rng[y][1])return;const other=Object.keys(rng).find(k=>+k!==y&&n>=rng[k][0]&&n<=rng[k][1]);if(other)bad.odd.push({s,other})});
+ return{yr,bad,rng,total:all.length}}
+function sessCheck(){try{const R=sessScan(),d=$('#dlg');d.hidden=false;const nm=s=>`<a href="javascript:void(0)" data-dopen="${esc(s.id)}" style="color:#1a4f9c;font-weight:700">${esc(tc(s.name))}</a> · ${esc(s.cls)} · SR ${esc(s.sr||'—')} · date <b>${esc(s.adm||'—')}</b>`;
+ const ys=Object.keys(R.yr).sort();const sec=(t,L,why,f)=>`<div class="box" style="margin:6px 0"><b>${t} (${L.length})</b><div class="small muted" style="margin:2px 0 4px">${why}</div>${L.slice(0,60).map(x=>`<div class="small" style="border-top:1px solid var(--line);padding:3px 0">${f(x)}</div>`).join('')||'<div class="small" style="color:#15803d">✔ None</div>'}${L.length>60?'<div class="small muted">… first 60 shown</div>':''}</div>`;
+ d.innerHTML=`<div style="max-height:88vh;overflow:auto"><b>Session (admission year) check</b><p class="small muted" style="margin:4px 0">Only looking. The session of a child comes from the admission date.</p>
+<div class="box"><b class="small">Children per session</b>${ys.map(y=>`<div class="small" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:2px 0"><span>${sessLabel(+y)}${R.rng[y]?' <span class="muted">· SR '+R.rng[y][0]+'–'+R.rng[y][1]+'</span>':''}</span><b>${R.yr[y].length}</b></div>`).join('')}<div class="small" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:2px 0"><span>No date</span><b>${R.bad.none.length}</b></div></div>
+${sec('1. Date in a different format',R.bad.fmt,'Date is written like 30/11/2026 instead of 2026-11-30. The session still counts now, but other screens may show the date blank.',nm)}
+${R.bad.fmt.length?`<div class="row" style="justify-content:flex-end"><button class="btn sec sm" id="sc_fix">Fix these ${R.bad.fmt.length} dates (same date, standard format)</button></div>`:''}
+${sec('2. No admission date',R.bad.none,'These children appear as “(no date)” in the Admitted-in-year list.',nm)}
+${sec('3. Date in the future',R.bad.future,'Admission date is after today.',nm)}
+${sec('4. SR number does not fit the session',R.bad.odd,'The SR number belongs to another session’s range (so the admission date may be wrong).',x=>nm(x.s)+' <span class="muted">— looks like session '+sessLabel(+x.other)+'</span>')}
+<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="sc_c">Close</button></div></div>`;
+ $('#sc_c').onclick=()=>{d.hidden=true};d.querySelectorAll('[data-dopen]').forEach(a=>a.onclick=()=>{d.hidden=true;openStudent(a.dataset.dopen)});
+ if($('#sc_fix'))$('#sc_fix').onclick=()=>ask('Change the date <b>format</b> of '+R.bad.fmt.length+' children to the standard one? The date itself does not change. (Your backup copy stays as it is.)',async()=>{const m={};R.bad.fmt.forEach(s=>{const iso=parseDate(s.adm);if(iso)m[s.id]={adm:iso}});busy('Fixing…');try{await patchStudents(m,'Admission date format fixed');unbusy();toast('Fixed '+Object.keys(m).length+' dates ✔',4000)}catch(e){unbusy();toast('Not fixed: '+errMsg(e),8000);return}setTimeout(sessCheck,200)},'Yes, fix')}
+ catch(e){const d=$('#dlg');d.hidden=false;d.innerHTML='<div><b>Session check could not open</b><p class="small" style="color:#b91c1c">'+esc(String(e&&e.message||e))+'</p><div class="row" style="justify-content:flex-end"><button class="btn" id="sc_e">Close</button></div></div>';$('#sc_e').onclick=()=>{d.hidden=true}}}
 function fsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(16)}
 function fsStats(c){const L=c.students||[];let nf=0,sum=0;const m={};L.forEach(s=>{const o={};FEEF.forEach(f=>{if(s[f]!==undefined&&s[f]!=='')o[f]=s[f]});if(Object.keys(o).length){nf++;m[s.id]=o}sum+=parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0});return{n:L.length,nf,sum:Math.round(sum),m}}
 async function feeSafeBackup(){if(!isAdmin())return toast('Only the admin can do this.',3500);
@@ -10487,8 +10526,9 @@ async function viewBackup(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p cl
  v.innerHTML=`<h2>Backup</h2><p class="muted small">Keep a copy of your data on this phone. Nothing is changed by these buttons.</p>
 <div class="box"><b>🛡 Fee safety backup</b><p class="small muted" style="margin:4px 0">Make this first, before any change to how fee data is stored. It saves one copy of every class in Firebase and one file on this phone, then checks that both match.</p>${fb?`<p class="small" style="margin:4px 0">Last done: <b>${esc(new Date(fb.at).toLocaleString('en-GB'))}</b> · children ${fb.children} · with fee ${fb.withFee} · total due ₹${(+fb.totalDue||0).toLocaleString('en-IN')} · code <b>${esc(fb.hash)}</b> · ${fb.ok?'✔ checked':'⚠ not matched'}</p>`:'<p class="small muted" style="margin:4px 0">Not done yet.</p>'}<button class="btn" id="bk_f">Make fee safety backup</button></div>
 <div class="box"><b>🔍 Duplicate check</b><p class="small muted" style="margin:4px 0">Finds children stored twice (same record in two classes, same name + father, same SR, same Special ID). It only shows a list; nothing is deleted.</p><button class="btn sec" id="bk_d">Check duplicates</button></div>
+<div class="box"><b>📅 Session check</b><p class="small muted" style="margin:4px 0">Shows how many children are in each session (2024-25, 2025-26, 2026-27…) and finds wrong or missing admission dates. Only a list; fixing is a separate button.</p><button class="btn sec" id="bk_s">Check sessions</button></div>
 <div class="box"><b>Full backup file</b><p class="small muted" style="margin:4px 0">All children and details as one file on this phone.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sec" id="bk_a">Without photos (small)</button><button class="btn sec" id="bk_b">With photos (large)</button></div></div>`;
- $('#bk_f').onclick=()=>feeSafeBackup().then(()=>viewBackup());$('#bk_d').onclick=()=>{toast('Checking…',1500);setTimeout(dupCheck,30)};$('#bk_a').onclick=()=>doBackup(false);$('#bk_b').onclick=()=>doBackup(true)}
+ $('#bk_f').onclick=()=>feeSafeBackup().then(()=>viewBackup());$('#bk_s').onclick=()=>sessCheck();$('#bk_d').onclick=()=>{toast('Checking…',1500);setTimeout(dupCheck,30)};$('#bk_a').onclick=()=>doBackup(false);$('#bk_b').onclick=()=>doBackup(true)}
 function pickRestore(){$('#fjson').value='';$('#fjson').click()}
 $('#fjson').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const o=JSON.parse(await f.text());if(o.app!=='RIS-ID-Cards')throw new Error('This is not a RIS backup file');
