@@ -8886,7 +8886,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v339';
+const APP_BUILD='due-v340';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -10452,14 +10452,14 @@ function dupScan(){const all=allStudents(true),nz=x=>String(x||'').toLowerCase()
  return{A,B,C,D,fee}}
 function dupCheck(){try{dupCheck0()}catch(e){const d=$('#dlg');d.hidden=false;d.innerHTML=`<div><b>Duplicate check could not open</b><p class="small" style="color:#b91c1c">${esc(String(e&&e.message||e))}</p><p class="small muted">Please send a screenshot of this message.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="dc_e">Close</button></div></div>`;$('#dc_e').onclick=()=>{d.hidden=true}}}
 function dupCheck0(){const R=dupScan(),fee=R.fee;const row=s=>`<div class="small" style="padding:2px 0"><a href="javascript:void(0)" data-dopen="${esc(s.id)}" style="color:#1a4f9c;font-weight:700">${esc(tc(s.name))}</a> · ${esc(s.cls)}${s.father?' · '+esc(tc(s.father)):''} · SR ${esc(s.sr||'—')} · ID ${esc(s.spec||'—')}${s.left?' · <b>left</b>':''}${s.rte?' · RTE':''}${fee(s)?' · <b style="color:#b91c1c">₹'+Math.round(fee(s)).toLocaleString('en-IN')+'</b>':''}${S.thumbs&&S.thumbs[s.id]?' · 📷':''}</div>`;
- const sec=(t,L,why)=>`<div class="box" style="margin:6px 0"><b>${t} (${L.length})</b><div class="small muted" style="margin:2px 0 4px">${why}</div>${L.slice(0,80).map(g=>`<div style="border-top:1px solid var(--line);padding:4px 0">${g.map(row).join('')}</div>`).join('')||'<div class="small" style="color:#15803d">✔ None found</div>'}${L.length>80?'<div class="small muted">… first 80 shown</div>':''}</div>`;
+ const sec=(t,L,why,mg)=>`<div class="box" style="margin:6px 0"><b>${t} (${L.length})</b><div class="small muted" style="margin:2px 0 4px">${why}</div>${L.slice(0,80).map(g=>`<div style="border-top:1px solid var(--line);padding:4px 0">${g.map(row).join('')}${mg?`<button class="btn sec sm" data-dmg="${esc(g[0].id)}" style="margin-top:4px">🔀 Merge these (keep one)</button>`:''}</div>`).join('')||'<div class="small" style="color:#15803d">✔ None found</div>'}${L.length>80?'<div class="small muted">… first 80 shown</div>':''}</div>`;
  const d=$('#dlg');d.hidden=false;d.innerHTML=`<div style="max-height:85vh;overflow:auto"><b>Duplicate check</b><p class="small muted" style="margin:4px 0">Only looking — nothing is changed or deleted.</p>
-${sec('1. Same child stored in two class documents',R.A,'Same record ID in more than one class. This is what doubled Hardik Hirawat’s fee.')}
-${sec('2. Same name + father, different records',R.B,'Possibly the same child entered twice (or real twins/cousins). Check photo, SR and Special ID.')}
+${sec('1. Same child stored in two class documents',R.A,'Same record ID in more than one class. This is what doubled Hardik Hirawat’s fee.',1)}
+${sec('2. Same name + father, different records',R.B,'Possibly the same child entered twice (or real twins/cousins). Check photo, SR and Special ID.',1)}
 ${sec('3. Same SR number on different children',R.C,'One SR number should belong to only one child.')}
-${sec('4. Same Special ID on different children',R.D,'One Special ID should belong to only one child.')}
+${sec('4. Same Special ID on different children',R.D,'One Special ID should belong to only one child. If it is the same child, merge; if not, change one ID.',1)}
 <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="dc_c">Close</button></div></div>`;
- $('#dc_c').onclick=()=>{d.hidden=true};d.querySelectorAll('[data-dopen]').forEach(a=>a.onclick=()=>{d.hidden=true;openStudent(a.dataset.dopen)})}
+ $('#dc_c').onclick=()=>{d.hidden=true};d.querySelectorAll('[data-dopen]').forEach(a=>a.onclick=()=>{d.hidden=true;openStudent(a.dataset.dopen)});d.querySelectorAll('[data-dmg]').forEach(b=>b.onclick=()=>xsMerge(b.dataset.dmg,()=>setTimeout(dupCheck,200)))}
 function fsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(16)}
 function fsStats(c){const L=c.students||[];let nf=0,sum=0;const m={};L.forEach(s=>{const o={};FEEF.forEach(f=>{if(s[f]!==undefined&&s[f]!=='')o[f]=s[f]});if(Object.keys(o).length){nf++;m[s.id]=o}sum+=parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0});return{n:L.length,nf,sum:Math.round(sum),m}}
 async function feeSafeBackup(){if(!isAdmin())return toast('Only the admin can do this.',3500);
