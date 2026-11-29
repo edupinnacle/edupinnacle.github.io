@@ -6093,7 +6093,7 @@ function lkCounts(){let B=0,C=0,D=0;allStudents().forEach(s=>{if(s.seat&&s.seat!
 function lkClasses(){const o=new Set();if(LK.B)allStudents().forEach(s=>{if(s.seat&&s.seat!==s.cls&&lkOkCls(s.seat))o.add(s.seat)});if(LK.C)Object.entries(S.xcls||{}).forEach(([i,x])=>{if(i!=='cfg'&&x&&x.status==='Active'&&lkOkCls(x.cls))o.add(x.cls)});if(LK.D)try{pvMine().forEach(k=>{if(pvOpen(k)&&lkOkCls(k.cls))o.add(k.cls)})}catch(e){}return[...o]}
 function lkSec(t,n){return `<div class="grp" style="border-bottom-color:var(--warn);color:var(--warn)">${t} — ${n}</div>`}
 function lkBhtml(g,row){const L=sortStudents(lkBkids(g));if(!L.length)return'';let k=0;return lkSec('B · Sitting only (from other classes)',L.length)+L.map(s=>row(s,++k,true,0,0,'B')).join('')}
-function lkChtml(g){const L=lkCkids(g);if(!L.length)return'';return lkSec('C · Extra class',L.length)+L.map((x,i)=>`<div class="item light"><div class="grow"><div class="nm"><span class="sn">${i+1}.</span> <span class="pill" style="background:#e0f2fe;color:#0369a1">C</span> ${esc(x.name||'')}${x.subject?` <span class="muted small">· ${esc(x.subject)}</span>`:''}</div></div></div>`).join('')}
+function lkChtml(g){const L=lkCkids(g);if(!L.length)return'';const ks=L.map(x=>allStudents(true).find(s=>s.id===x.sid)).filter(Boolean);return lkSec('C · Extra class',cn(L.length,ks,'Class '+g+' — Extra class'))+L.map((x,i)=>{const th=x.sid&&S.thumbs[x.sid];return `<div class="item" ${x.sid?`data-id="${esc(x.sid)}" style="cursor:pointer"`:''}><div class="th">${th?`<img src="${th.d}">`:'No<br>photo'}</div><div class="grow"><div class="nm"><span class="sn">${i+1}.</span> <span class="pill" style="background:#e0f2fe;color:#0369a1">C</span> ${esc(tc(x.name||''))}${x.subject?` <span class="muted small">· ${esc(x.subject)}</span>`:''}</div><div class="mt small muted">Class ${esc(x.cls||g)}${x.tname?' · Teacher: '+esc(x.tname):''}${x.sid?'':' · (child not linked)'}</div></div></div>`}).join('')}
 function lkDraw(scope){const b=$('#lkbar');if(!b)return;const c=lkCounts(),nA=scope.filter(s=>!s.tmp).length;
  const chip=(k,t,n)=>`<label class="pill ${LK[k]?'g':''}" style="display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:999px"><input type="checkbox" data-lk="${k}" ${LK[k]?'checked':''}> ${t} (${n})</label>`;
  b.innerHTML=`<div class="small muted" style="width:100%">Show in this list:</div>`+chip('A','A · PSP portal',nA)+chip('B','B · Sitting only',c.B)+chip('C','C · Extra class',c.C)+chip('D','D · To add on portal / Provisional',c.D+scope.filter(s=>s.tmp).length);
@@ -6125,13 +6125,13 @@ function updateList(){const fc=$('#fc');if(!fc)return;const tch=!can('all');cons
  else{const AG=groupsOf(LK.A?a:[]);let gl=Object.keys(AG);if(!LK.A||LK.B||LK.C||LK.D){const ex=new Set(gl);lkClasses().forEach(c=>ex.add(c));gl=[...ex]}gl.sort(cmpClass);
   const CT=clsTotals(G),nAllT=scope.filter(s=>!s.tmp).length;
   for(const g of gl){if(shown>=S.more)break;const all=G[g]||[],own=all.filter(s=>s._own).length,ntmp=all.filter(s=>s.tmp).length;
-   h+=`<div class="grp">Class ${esc(g)} — ${tch?`Total ${all.length} (own ${own} + seated here ${all.length-own})`:`${all.length-ntmp} students`}${ntmp?` + ${ntmp} not in PSP list`:''}</div>`;
+   h+=`<div class="grp">Class ${esc(g)} — ${tch?`Total ${all.length} (own ${own} + seated here ${all.length-own})`:`${cn(all.length-ntmp,all.filter(s=>!s.tmp),'Class '+g+' — students')} students`}${ntmp?` + ${cn(ntmp,all.filter(s=>s.tmp),'Class '+g+' — not in PSP list')} not in PSP list`:''}</div>`;
    const nor=(AG[g]||[]).filter(s=>!s.tmp),tp=(AG[g]||[]).filter(s=>s.tmp);
    const ci=CT.of(g);
    if(nor.length)h=h.replace(/<\/div>$/,` <span class="muted small">· All-list No. ${gsn+1}–${gsn+nor.length}</span>${ci.multi?`<span class="muted small"> · <b>Class ${esc(ci.base)} total: ${ci.total}</b> · Class No. ${ci.off+1}–${ci.off+nor.length}</span>`:''}${tch?'':`<span class="muted small"> · <b>All total: ${nAllT}</b></span>`}</div>`);
    let sn=0;for(const s of nor){if(shown>=S.more)break;shown++;const k=++sn;h+=row(s,k,false,++gsn,ci.multi?ci.off+k:0)}
-   if(tp.length&&shown<S.more){h+=`<div class="grp" style="border-bottom-color:var(--warn);color:var(--warn)">D · To be added on portal / not in PSP list — ${tp.length} (separate count)</div>`;let k=0;for(const s of tp){if(shown>=S.more)break;shown++;h+=row(s,++k,false)}}if(LK.B)h+=lkBhtml(g,row);if(LK.C)h+=lkChtml(g);if(LK.D){const pl=pvStuLite(g);if(pl)h+=pl}}}
- const rest=a.length-shown;L.innerHTML=h+(rest>0?`<div style="padding:10px;text-align:center"><button class="btn sec sm" id="more">Show more (${rest})</button></div>`:'')}
+   if(tp.length&&shown<S.more){h+=`<div class="grp" style="border-bottom-color:var(--warn);color:var(--warn)">D · To be added on portal / not in PSP list — ${cn(tp.length,tp,'Class '+g+' — D list')} (separate count)</div>`;let k=0;for(const s of tp){if(shown>=S.more)break;shown++;h+=row(s,++k,false)}}if(LK.B)h+=lkBhtml(g,row);if(LK.C)h+=lkChtml(g);if(LK.D){const pl=pvStuLite(g);if(pl)h+=pl}}}
+ const rest=LK.A?a.length-shown:0;L.innerHTML=h+(rest>0?`<div style="padding:10px;text-align:center"><button class="btn sec sm" id="more">Show more (${rest})</button></div>`:'')}
 
 // ================= Student sheet =================
 function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
@@ -8881,7 +8881,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v328';
+const APP_BUILD='due-v329';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
