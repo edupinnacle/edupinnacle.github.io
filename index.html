@@ -8886,7 +8886,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v336';
+const APP_BUILD='due-v337';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -10440,6 +10440,11 @@ async function doBackup(withPhotos){busy('Creating backup…');
   if(ok){clearTimeout(chgT);const b={at:Date.now(),chg:0};S.meta.backup=b;await enqueue(()=>S.db.doc('meta/backup').set(b)).catch(()=>{});renderBars()}return ok}
  catch(e){unbusy();toast('Backup could not be created: '+(e&&e.message||e),6000);return false}}
 // ===== v335: Fee safety backup (step 0 of moving fee data out of the class documents) =====
+function fsBreak(){const seen=new Set(),B={},names=[];const add=(k,s,v)=>{const o=B[k]=B[k]||{n:0,sum:0};o.n++;o.sum+=v;if(k!=='Normal children (same as fee screens)'&&v>0&&names.length<60)names.push([k,s.name,s.cls,v])};
+ Object.keys(S.classes).forEach(ck=>{const c=S.classes[ck];(c.students||[]).forEach(s=>{const v=parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0;if(!v)return;
+  if(seen.has(s.id))return add('Duplicate copy (same child stored again)',Object.assign({},s,{cls:c.name}),v);seen.add(s.id);const r=S.rte&&S.rte[s.id]&&S.rte[s.id].v===1;const o=Object.assign({},s,{cls:c.name});
+  if(s.left)add('Left / ex-student (marked left)',o,v);else if(r)add('RTE child',o,v);else if(s.fsp)add('Special mark: '+((typeof FUP_SP!=='undefined'&&FUP_SP[s.fsp])||s.fsp),o,v);else add('Normal children (same as fee screens)',o,v)})});
+ return{B,names}}
 function fsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(16)}
 function fsStats(c){const L=c.students||[];let nf=0,sum=0;const m={};L.forEach(s=>{const o={};FEEF.forEach(f=>{if(s[f]!==undefined&&s[f]!=='')o[f]=s[f]});if(Object.keys(o).length){nf++;m[s.id]=o}sum+=parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0});return{n:L.length,nf,sum:Math.round(sum),m}}
 async function feeSafeBackup(){if(!isAdmin())return toast('Only the admin can do this.',3500);
@@ -10454,9 +10459,10 @@ async function feeSafeBackup(){if(!isAdmin())return toast('Only the admin can do
   const out={app:'RIS-ID-Cards',v:'feesafe',at,classes:S.classes,feeOnly:feeAll,totals:{children:tn,withFee:tf,totalDue:ts,hash:hs}};
   const saved=await dl('RIS_FeeSafety_'+day+'.json',new Blob([JSON.stringify(out)],{type:'application/json'}));
   await enqueue(()=>S.db.doc('meta/feebak').set({at,children:tn,withFee:tf,totalDue:ts,hash:hs,ok:bad===0,file:!!saved})).catch(()=>{});
-  unbusy();const d=$('#dlg');d.hidden=false;
+  unbusy();const FB=fsBreak();const d=$('#dlg');d.hidden=false;
   d.innerHTML=`<div style="max-height:85vh;overflow:auto"><b>${bad?'⚠ Backup finished — '+bad+' class copy did NOT match':'✔ Fee safety backup is complete and checked'}</b>
 <p class="small" style="margin:6px 0">Children <b>${tn}</b> · children with fee data <b>${tf}</b> · total fee due <b>₹${ts.toLocaleString('en-IN')}</b> · check code <b>${hs}</b></p>
+<div class="box" style="margin:6px 0"><b class="small">Where the total comes from</b>${Object.entries(FB.B).map(([k,o])=>`<div class="small" style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:2px 0"><span>${esc(k)} (${o.n})</span><b>₹${Math.round(o.sum).toLocaleString('en-IN')}</b></div>`).join('')}${FB.names.length?`<div class="small muted" style="margin-top:6px">Children counted outside "Normal":</div>${FB.names.map(x=>`<div class="small">${esc(tc(x[1]))} · ${esc(x[2])} · ₹${Math.round(x[3]).toLocaleString('en-IN')} <span class="muted">— ${esc(x[0])}</span></div>`).join('')}`:''}</div>
 <p class="small muted" style="margin:4px 0">Two copies were made: (1) a file saved on this phone ${saved?'✔':'⚠ (not saved — try again)'}; (2) one copy of every class inside Firebase (admin-only, read back and compared).</p>
 ${rep.map(r=>`<div class="small" style="border-top:1px solid var(--line);padding:3px 0">${r.ok?'✔':'⚠'} Class ${esc(r.name)} · ${r.n} children · ${r.nf} with fee · ₹${r.sum.toLocaleString('en-IN')}</div>`).join('')}
 <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="fsb_c">Close</button></div></div>`;$('#fsb_c').onclick=()=>{d.hidden=true}}
