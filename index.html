@@ -389,7 +389,9 @@ function classTint(cls){const w=wingOf(cls),ov=((colorsCfg().wing||{})[w]||{}).b
 function cdoc(c,over){return Object.assign({name:c.name,ok:false,okAt:0,floor:c.floor||'',room:c.room||'',students:c.students||[]},over||{})}
 function floorLine(st){const a=[];if(st.floor)a.push('<b>'+esc(st.floor)+'</b>');if(st.room)a.push('<b>Room No.:</b> '+esc(st.room));return a.length?'<div class="fl">'+a.join(' &nbsp;|&nbsp; ')+'</div>':''}
 function effInfo(key){const ci=S.cinfo[key],c=S.classes[key];if(ci&&(ci.floor||ci.room))return{floor:ci.floor||'',room:ci.room||''};return{floor:(c&&c.floor)||'',room:(c&&c.room)||''}}
-function allStudents(incl){const out=[];for(const k in S.classes){const c=S.classes[k];(c.students||[]).forEach(s=>{if(s.left&&!incl)return;const sk=s.seat?classKey(s.seat):k;const e=effInfo(sk);const ov=S.contacts[s.id]||{};out.push(Object.assign({},s,{contact:ov.f!==undefined?ov.f:(s.contact||''),contact2:ov.m!==undefined?ov.m:(s.contact2||''),contact3:ov.a!==undefined?ov.a:(s.contact3||''),cls:c.name,ckey:k,seat:s.seat||'',seatKey:sk,floor:e.floor,room:e.room,rte:!!(S.rte[s.id]&&S.rte[s.id].v===1)}))})}return out}
+function allStudents(incl){const out=[];for(const k in S.classes){const c=S.classes[k];(c.students||[]).forEach(s=>{if(s.left&&!incl)return;const sk=s.seat?classKey(s.seat):k;const e=effInfo(sk);const ov=S.contacts[s.id]||{};out.push(Object.assign({},s,{contact:ov.f!==undefined?ov.f:(s.contact||''),contact2:ov.m!==undefined?ov.m:(s.contact2||''),contact3:ov.a!==undefined?ov.a:(s.contact3||''),cls:c.name,ckey:k,seat:s.seat||'',seatKey:sk,floor:e.floor,room:e.room,rte:!!(S.rte[s.id]&&S.rte[s.id].v===1)}))})}if(feeHide())out.forEach(s=>{if(+s.fdue>0||s.fdue)s._fbd=parseFloat(String(s.fdue).replace(/[^\d.]/g,''))||0;s._fsx=s.fsp?1:0;FEEF.forEach(f=>{delete s[f]})});return out}
+const FEEF=['fdue','fdt','fph','fpl','fsp','fspn','lpa','lpd','lpm','fmx','rdt','rdn','rmsg','rskip'];
+function feeHide(){try{return !!(S.me&&S.me.cat==='teacher'&&!isAdmin()&&!(S.me.mn||[]).some(i=>['fup','fdst','fdmsg','feesys','recov'].includes(i)))}catch(e){return false}}
 function sortStudents(a){return a.sort((x,y)=>cmpClass(x.cls,y.cls)||((parseInt(x.roll,10)||9999)-(parseInt(y.roll,10)||9999))||String(x.name).localeCompare(String(y.name)))}
 const hasThumb=id=>!!S.thumbs[id];
 // ===== v2 helpers =====
@@ -8883,7 +8885,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v333';
+const APP_BUILD='due-v334';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -9758,8 +9760,8 @@ function adLevel(st,t){const G=((((adEx().types||{})[t]||{}).groups||{})[adGrpOf
 function adPages(list,t){const mx=Math.max(0,...list.map(s=>{const ct=adClassTT(s.cls,t);if(ct)return ct.length;const G=(((adEx().types||{})[t]||{}).groups||{})[adGrpOf(s.cls)]||{};return (G.tt||[]).filter(r=>r.sub).length}));const per=3,tight=true;const pages=[];for(let i=0;i<list.length;i+=per)pages.push(list.slice(i,i+per));
  return pages.map(p=>{const lv=p.map(s=>adLevel(s,t)).sort((a,b)=>a-b)[0];return `<div class="adp ac3${AD.bw?' bw':''}">${p.map(s=>adCard(s,t,tight,lv)).join('<div class="cut"><span>✂</span></div>')}</div>`})}
 const adFb=t=>Object.assign({on:t==='yearly',lim:5000,all:false,cls:[],ids:[]},((adEx().fb||{})[t])||{});
-const adDue=s=>parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0;
-function adBlocked(s,t){const f=adFb(t);if(!f.on||f.all||s.fsp||s.rte)return false;if((f.ids||[]).includes(s.id)||(f.cls||[]).includes(s.cls))return false;return adDue(s)>(+f.lim||0)}
+const adDue=s=>s._fbd!==undefined?s._fbd:(parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0);
+function adBlocked(s,t){const f=adFb(t);if(!f.on||f.all||s.fsp||s._fsx||s.rte)return false;if((f.ids||[]).includes(s.id)||(f.cls||[]).includes(s.cls))return false;return adDue(s)>(+f.lim||0)}
 function adList(){return adList0().filter(s=>!adBlocked(s,adType()))}
 function adFbSave(t,patch){const f=Object.assign({},adFb(t),patch);return adSave({fb:Object.assign({},adEx().fb||{},{[t]:f})}).then(()=>viewAdmit()).catch(e=>toast('Not saved: '+errMsg(e),6000))}
 function adFbBox(t){const f=adFb(t),adm=isAdmin(),B=adList0().filter(s=>adBlocked(s,t));const cls=[...new Set(B.map(s=>s.cls))].sort(cmpClass);
