@@ -3950,6 +3950,7 @@ function gsSk(s){return gsRoman(s).replace(/[^a-z0-9]/g,'').replace(/ph/g,'f').r
 const gsWs=s=>gsT(s).split(' ').map(gsSk).join(' ');
 const gsT=s=>gsRoman(s).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 const GSSUB=[
+ {nm:'Fee safety backup (copy of all fee data before moving it)',in:'Backup button › Fee safety backup',al:'fee safety backup copy bak फीस सुरक्षा बैकअप',tab:'home'},
  {nm:'Merge two records of the same child (same name twice)',in:'Fee update › any row ⋮',al:'merge duplicate same name two records double marj मर्ज दो बार एक जैसे नाम',tab:'fup'},
  {nm:'Add ex-student / special child with fee; Special fee record (separate from main fee)',in:'Fee update › Special list',al:'ex student add fee special record separate exempted recovery एक्स स्टूडेंट फीस जोड़ना अलग रिकॉर्ड',tab:'fup'},
  {nm:'Add / edit Special ID, Send to RTE list (⋮ options)',in:'Fee update › any row ⋮',al:'special id add edit change clear rte send to rte list remove rte स्पेशल आईडी जोड़ना बदलना आरटीई',tab:'fup'},
@@ -8885,7 +8886,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v334';
+const APP_BUILD='due-v335';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -10430,7 +10431,7 @@ async function undoDialog(){let lj=null;try{const sn=await S.db.doc('meta/lastjo
   for(const m of ids){if(S.thumbs[m.id]&&S.thumbs[m.id].cls!==m.cls){await save(()=>S.db.doc('thumbs/'+m.id).update({cls:m.cls})).catch(()=>{});await save(()=>S.db.doc('photos/'+m.id).update({cls:m.cls})).catch(()=>{});S.thumbs[m.id]=Object.assign({},S.thumbs[m.id],{cls:m.cls})}}
   await enqueue(()=>S.db.doc('meta/lastjob').delete());logHist('undo',{},'Undid: '+lj.job);unbusy();toast('Undone ✔');renderAll(true)}catch(e){unbusy();toast(errMsg(e),7000)}},'Undo')}
 // ---- backup
-function backupDialog(){choose('What kind of backup do you want?',[{t:'Without photos (small file)',f:()=>doBackup(false)},{t:'With photos (large file)',f:()=>doBackup(true)},{t:'Cancel',c:'sec'}])}
+function backupDialog(){choose('What kind of backup do you want?',[{t:'Without photos (small file)',f:()=>doBackup(false)},{t:'With photos (large file)',f:()=>doBackup(true)},{t:'🛡 Fee safety backup (before moving fee data)',f:()=>feeSafeBackup()},{t:'Cancel',c:'sec'}])}
 async function doBackup(withPhotos){busy('Creating backup…');
  try{const out={app:'RIS-ID-Cards',v:2,at:Date.now(),settings:S.settings,classes:S.classes,rte:S.rte,cinfo:S.cinfo,thumbs:S.thumbs,dupok:S.meta.dupok||null,contacts:S.contacts,priv:S.priv,sib:S.meta.sib||null,design:S.meta.design||null,villages:S.meta.villages||null,bus:S.meta.bus||null};
   if(withPhotos){const ids=Object.keys(S.thumbs),ph={};for(let i=0;i<ids.length;i++){busyP(`Photo ${i+1} / ${ids.length}`,i/ids.length);const p=await fullPhoto(ids[i]);if(p)ph[ids[i]]={d:p,cls:S.thumbs[ids[i]].cls,at:S.thumbs[ids[i]].at}}out.photos=ph}
@@ -10438,6 +10439,28 @@ async function doBackup(withPhotos){busy('Creating backup…');
   const ok=await dl('RIS_Backup_'+today()+(withPhotos?'_with_photos':'')+'.json',blob);
   if(ok){clearTimeout(chgT);const b={at:Date.now(),chg:0};S.meta.backup=b;await enqueue(()=>S.db.doc('meta/backup').set(b)).catch(()=>{});renderBars()}return ok}
  catch(e){unbusy();toast('Backup could not be created: '+(e&&e.message||e),6000);return false}}
+// ===== v335: Fee safety backup (step 0 of moving fee data out of the class documents) =====
+function fsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(16)}
+function fsStats(c){const L=c.students||[];let nf=0,sum=0;const m={};L.forEach(s=>{const o={};FEEF.forEach(f=>{if(s[f]!==undefined&&s[f]!=='')o[f]=s[f]});if(Object.keys(o).length){nf++;m[s.id]=o}sum+=parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0});return{n:L.length,nf,sum:Math.round(sum),m}}
+async function feeSafeBackup(){if(!isAdmin())return toast('Only the admin can do this.',3500);
+ const keys=Object.keys(S.classes);if(!keys.length)return toast('No class data loaded yet.',4000);busy('Fee safety backup…');
+ try{const at=Date.now(),day=today(),rep=[],feeAll={};let tn=0,tf=0,ts=0,bad=0;
+  for(let i=0;i<keys.length;i++){busyP(`Saving copy ${i+1} / ${keys.length}`,i/keys.length);const k=keys[i],c=S.classes[k],st=fsStats(c);Object.assign(feeAll,st.m);
+   const id='fs_'+day+'_'+k;await enqueue(()=>S.db.doc('bak/'+id).set({at,name:c.name,doc:c,job:'Fee safety backup',cnt:st.n,nf:st.nf,sum:st.sum}));
+   const back=await S.db.doc('bak/'+id).get();const bd=back.exists?back.data():null,bs=bd&&bd.doc?fsStats(bd.doc):null;
+   const ok=!!bs&&bs.n===st.n&&bs.nf===st.nf&&bs.sum===st.sum&&fsHash(JSON.stringify(bd.doc))===fsHash(JSON.stringify(c));if(!ok)bad++;
+   tn+=st.n;tf+=st.nf;ts+=st.sum;rep.push({name:c.name,n:st.n,nf:st.nf,sum:st.sum,ok})}
+  const hs=fsHash(JSON.stringify(Object.keys(feeAll).sort().map(k=>[k,feeAll[k]])));
+  const out={app:'RIS-ID-Cards',v:'feesafe',at,classes:S.classes,feeOnly:feeAll,totals:{children:tn,withFee:tf,totalDue:ts,hash:hs}};
+  const saved=await dl('RIS_FeeSafety_'+day+'.json',new Blob([JSON.stringify(out)],{type:'application/json'}));
+  await enqueue(()=>S.db.doc('meta/feebak').set({at,children:tn,withFee:tf,totalDue:ts,hash:hs,ok:bad===0,file:!!saved})).catch(()=>{});
+  unbusy();const d=$('#dlg');d.hidden=false;
+  d.innerHTML=`<div style="max-height:85vh;overflow:auto"><b>${bad?'⚠ Backup finished — '+bad+' class copy did NOT match':'✔ Fee safety backup is complete and checked'}</b>
+<p class="small" style="margin:6px 0">Children <b>${tn}</b> · children with fee data <b>${tf}</b> · total fee due <b>₹${ts.toLocaleString('en-IN')}</b> · check code <b>${hs}</b></p>
+<p class="small muted" style="margin:4px 0">Two copies were made: (1) a file saved on this phone ${saved?'✔':'⚠ (not saved — try again)'}; (2) one copy of every class inside Firebase (admin-only, read back and compared).</p>
+${rep.map(r=>`<div class="small" style="border-top:1px solid var(--line);padding:3px 0">${r.ok?'✔':'⚠'} Class ${esc(r.name)} · ${r.n} children · ${r.nf} with fee · ₹${r.sum.toLocaleString('en-IN')}</div>`).join('')}
+<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="fsb_c">Close</button></div></div>`;$('#fsb_c').onclick=()=>{d.hidden=true}}
+ catch(e){unbusy();toast('Fee safety backup failed: '+(e&&e.message||e),7000)}}
 function pickRestore(){$('#fjson').value='';$('#fjson').click()}
 $('#fjson').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const o=JSON.parse(await f.text());if(o.app!=='RIS-ID-Cards')throw new Error('This is not a RIS backup file');
