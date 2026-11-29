@@ -8886,7 +8886,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v337';
+const APP_BUILD='due-v338';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -10445,6 +10445,20 @@ function fsBreak(){const seen=new Set(),B={},names=[];const add=(k,s,v)=>{const 
   if(seen.has(s.id))return add('Duplicate copy (same child stored again)',Object.assign({},s,{cls:c.name}),v);seen.add(s.id);const r=S.rte&&S.rte[s.id]&&S.rte[s.id].v===1;const o=Object.assign({},s,{cls:c.name});
   if(s.left)add('Left / ex-student (marked left)',o,v);else if(r)add('RTE child',o,v);else if(s.fsp)add('Special mark: '+((typeof FUP_SP!=='undefined'&&FUP_SP[s.fsp])||s.fsp),o,v);else add('Normal children (same as fee screens)',o,v)})});
  return{B,names}}
+function dupScan(){const all=allStudents(true),nz=x=>String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim(),fee=s=>parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0;
+ const byId={},byNF={},bySr={},bySp={};
+ all.forEach(s=>{(byId[s.id]=byId[s.id]||[]).push(s);const k=nz(s.name)+'|'+nz(s.father);if(nz(s.name))(byNF[k]=byNF[k]||{}),(byNF[k][s.id]=byNF[k][s.id]||s);const sr=String(s.sr||'').trim();if(sr)(bySr[sr]=bySr[sr]||{})[s.id]=s;const sp=parseInt(s.spec,10)||0;if(sp)(bySp[sp]=bySp[sp]||{})[s.id]=s});
+ const A=Object.values(byId).filter(L=>L.length>1),B=Object.values(byNF).map(o=>Object.values(o)).filter(L=>L.length>1),C=Object.entries(bySr).map(([k,o])=>Object.values(o)).filter(L=>L.length>1),D=Object.entries(bySp).map(([k,o])=>Object.values(o)).filter(L=>L.length>1);
+ return{A,B,C,D,fee}}
+function dupCheck(){const R=dupScan(),fee=R.fee;const row=s=>`<div class="small" style="padding:2px 0"><a href="javascript:void(0)" data-dopen="${esc(s.id)}" style="color:#1a4f9c;font-weight:700">${esc(tc(s.name))}</a> · ${esc(s.cls)}${s.father?' · '+esc(tc(s.father)):''} · SR ${esc(s.sr||'—')} · ID ${esc(s.spec||'—')}${s.left?' · <b>left</b>':''}${s.rte?' · RTE':''}${fee(s)?' · <b style="color:#b91c1c">₹'+Math.round(fee(s)).toLocaleString('en-IN')+'</b>':''}${S.thumbs&&S.thumbs[s.id]?' · 📷':''}</div>`;
+ const sec=(t,L,why)=>`<div class="box" style="margin:6px 0"><b>${t} (${L.length})</b><div class="small muted" style="margin:2px 0 4px">${why}</div>${L.slice(0,80).map(g=>`<div style="border-top:1px solid var(--line);padding:4px 0">${g.map(row).join('')}</div>`).join('')||'<div class="small" style="color:#15803d">✔ None found</div>'}${L.length>80?'<div class="small muted">… first 80 shown</div>':''}</div>`;
+ const d=$('#dlg');d.hidden=false;d.innerHTML=`<div style="max-height:85vh;overflow:auto"><b>Duplicate check</b><p class="small muted" style="margin:4px 0">Only looking — nothing is changed or deleted.</p>
+${sec('1. Same child stored in two class documents',R.A,'Same record ID in more than one class. This is what doubled Hardik Hirawat’s fee.')}
+${sec('2. Same name + father, different records',R.B,'Possibly the same child entered twice (or real twins/cousins). Check photo, SR and Special ID.')}
+${sec('3. Same SR number on different children',R.C,'One SR number should belong to only one child.')}
+${sec('4. Same Special ID on different children',R.D,'One Special ID should belong to only one child.')}
+<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="dc_c">Close</button></div></div>`;
+ $('#dc_c').onclick=()=>{d.hidden=true};d.querySelectorAll('[data-dopen]').forEach(a=>a.onclick=()=>{d.hidden=true;openStudent(a.dataset.dopen)})}
 function fsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(16)}
 function fsStats(c){const L=c.students||[];let nf=0,sum=0;const m={};L.forEach(s=>{const o={};FEEF.forEach(f=>{if(s[f]!==undefined&&s[f]!=='')o[f]=s[f]});if(Object.keys(o).length){nf++;m[s.id]=o}sum+=parseFloat(String(s.fdue||'').replace(/[^\d.]/g,''))||0});return{n:L.length,nf,sum:Math.round(sum),m}}
 async function feeSafeBackup(){if(!isAdmin())return toast('Only the admin can do this.',3500);
@@ -10471,8 +10485,9 @@ async function viewBackup(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p cl
  let fb=null;try{const s=await S.db.doc('meta/feebak').get();fb=s.exists?s.data():null}catch(e){}
  v.innerHTML=`<h2>Backup</h2><p class="muted small">Keep a copy of your data on this phone. Nothing is changed by these buttons.</p>
 <div class="box"><b>🛡 Fee safety backup</b><p class="small muted" style="margin:4px 0">Make this first, before any change to how fee data is stored. It saves one copy of every class in Firebase and one file on this phone, then checks that both match.</p>${fb?`<p class="small" style="margin:4px 0">Last done: <b>${esc(new Date(fb.at).toLocaleString('en-GB'))}</b> · children ${fb.children} · with fee ${fb.withFee} · total due ₹${(+fb.totalDue||0).toLocaleString('en-IN')} · code <b>${esc(fb.hash)}</b> · ${fb.ok?'✔ checked':'⚠ not matched'}</p>`:'<p class="small muted" style="margin:4px 0">Not done yet.</p>'}<button class="btn" id="bk_f">Make fee safety backup</button></div>
+<div class="box"><b>🔍 Duplicate check</b><p class="small muted" style="margin:4px 0">Finds children stored twice (same record in two classes, same name + father, same SR, same Special ID). It only shows a list; nothing is deleted.</p><button class="btn sec" id="bk_d">Check duplicates</button></div>
 <div class="box"><b>Full backup file</b><p class="small muted" style="margin:4px 0">All children and details as one file on this phone.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sec" id="bk_a">Without photos (small)</button><button class="btn sec" id="bk_b">With photos (large)</button></div></div>`;
- $('#bk_f').onclick=()=>feeSafeBackup().then(()=>viewBackup());$('#bk_a').onclick=()=>doBackup(false);$('#bk_b').onclick=()=>doBackup(true)}
+ $('#bk_f').onclick=()=>feeSafeBackup().then(()=>viewBackup());$('#bk_d').onclick=()=>dupCheck();$('#bk_a').onclick=()=>doBackup(false);$('#bk_b').onclick=()=>doBackup(true)}
 function pickRestore(){$('#fjson').value='';$('#fjson').click()}
 $('#fjson').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const o=JSON.parse(await f.text());if(o.app!=='RIS-ID-Cards')throw new Error('This is not a RIS backup file');
