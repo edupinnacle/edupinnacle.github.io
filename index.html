@@ -7553,17 +7553,15 @@ async function patchStudents(map,label){const ids=Object.keys(map);if(!ids.lengt
  logHist('edit',{},label||(ids.length+' student(s) updated'));refresh()}
 // ---- Roll no. + Attendance no.
 const RL={cls:'',ed:{}};
-// v359: Jr.KG roll re-number (A-Z per section) - preview, confirm, auto-backup via patchStudents
-function jrPlan(){const out=[];const cl=Object.values(S.classes).map(c=>c.name).filter(n=>/^\s*(jr|junior|l\.?\s?k\.?\s?g)/i.test(n)&&/[-\s]\s*[A-Za-z]\s*$/.test(String(n).trim())).sort(cmpClass);
- cl.forEach(c=>{const l=allStudents().filter(s=>s.cls===c).sort((a,b)=>String(a.name).localeCompare(String(b.name),'en',{sensitivity:'base'}));
-  const rows=l.map((s,i)=>{const att=String(i+1),roll=drPreRoll(c,i+1)||drPreRoll0(c,i+1);return{id:s.id,name:s.name,oldRoll:s.roll||'',oldAtt:s.att||'',att,roll,ch:(s.roll||'')!==roll||String(s.att||'')!==att}});
-  out.push({cls:c,rows})});return out}
-function jrBox(){if(!can('edit')||!isAdmin())return'';const p=RL.jr;
- if(!p)return`<div class="box"><b>Jr.KG roll numbers</b><p class="muted small" style="margin:4px 0 8px">Re-number every Jr.KG section A to Z by name (A: J101-A, J102-A… and B: J101-B, J102-B…). You will see the full list first; nothing is saved until you confirm.</p><button class="btn sec sm" id="jr_pv">Preview Jr.KG re-number</button></div>`;
- const tot=p.reduce((a,c)=>a+c.rows.filter(r=>r.ch).length,0);
- return`<div class="box"><b>Jr.KG re-number — preview</b><p class="small muted" style="margin:4px 0">${p.reduce((a,c)=>a+c.rows.length,0)} children · <b>${tot}</b> will change. A backup is taken automatically before saving.</p>${p.map(c=>`<div style="margin-top:8px"><b>${esc(c.cls)}</b> <span class="muted small">(${c.rows.length})</span>${c.rows.map((r,i)=>`<div class="small" style="padding:2px 0;border-bottom:1px solid var(--line)">${i+1}. ${esc(r.name)} — <span class="muted">${esc(r.oldRoll||'—')}</span> → <b${r.ch?'':' class="muted"'}>${esc(r.roll)}</b></div>`).join('')}</div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn grow" id="jr_ok" ${tot?'':'disabled'}>Confirm and save (${tot})</button><button class="btn sec" id="jr_x">Cancel</button></div></div>`}
-async function jrApply(){const p=RL.jr;if(!p)return;const map={};p.forEach(c=>c.rows.forEach(r=>{if(r.ch)map[r.id]={roll:r.roll,att:r.att}}));const n=Object.keys(map).length;if(!n)return;
- busy('Saving Jr.KG rolls…');try{await patchStudents(map,'Jr.KG roll re-number A-Z ('+n+' students)');RL.jr=null;RL.ed={};unbusy();toast('Jr.KG rolls saved ✔ ('+n+')',5000);viewRolls()}catch(e){unbusy();toast(errMsg(e)+' — nothing was lost, try again.',7000)}}
+// v360: Set roll numbers A-Z for ONE class (any class) - preview, confirm, auto-backup via patchStudents
+function jrPlan(c){const l=allStudents().filter(s=>s.cls===c).sort((a,b)=>String(a.name).localeCompare(String(b.name),'en',{sensitivity:'base'}));
+ return{cls:c,rows:l.map((s,i)=>{const n=i+1,att=String(n),roll=drRollOf(c,n)||drPreRoll(c,n)||att;return{id:s.id,name:s.name,father:s.father||'',oldRoll:s.roll||'',oldAtt:s.att||'',att,roll,ch:(s.roll||'')!==roll||String(s.att||'')!==att}})}}
+function jrBox(){if(!can('edit')||!isAdmin())return'';const p=RL.jr&&RL.jr.cls===RL.cls?RL.jr:null;
+ if(!p)return`<div class="box"><b>Set roll no. alphabetically</b><p class="muted small" style="margin:4px 0 8px">Gives every child of ${esc(RL.cls)} an attendance no. and roll no. in A to Z order (1, 2, 3…). You see the full list first; nothing is saved until you confirm. You can do this again any time to reset.</p><button class="btn sec sm" id="jr_pv">Set roll no. alphabetically — ${esc(RL.cls)}</button></div>`;
+ const tot=p.rows.filter(r=>r.ch).length;
+ return`<div class="box"><b>${esc(p.cls)} — roll no. preview</b><p class="small muted" style="margin:4px 0">${p.rows.length} children · <b>${tot}</b> will change. A backup is taken automatically before saving.</p>${p.rows.map((r,i)=>`<div class="small" style="padding:2px 0;border-bottom:1px solid var(--line)">${i+1}. ${esc(r.name)}${r.father?' <span class="muted">('+esc(r.father)+')</span>':''} — <span class="muted">${esc(r.oldRoll||'—')}</span> → <b${r.ch?'':' class="muted"'}>${esc(r.roll)}</b></div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn grow" id="jr_ok" ${tot?'':'disabled'}>Confirm and save (${tot})</button><button class="btn sec" id="jr_x">Cancel</button></div></div>`}
+async function jrApply(){const p=RL.jr;if(!p)return;const map={};p.rows.forEach(r=>{if(r.ch)map[r.id]={roll:r.roll,att:r.att}});const n=Object.keys(map).length;if(!n)return;
+ busy('Saving roll numbers…');try{await patchStudents(map,'Roll no. set A-Z for '+p.cls+' ('+n+' students)');RL.jr=null;RL.ed={};unbusy();toast('Roll numbers saved ✔ ('+n+')',5000);viewRolls()}catch(e){unbusy();toast(errMsg(e)+' — nothing was lost, try again.',7000)}}
 window.addEventListener('beforeunload',e=>{if(Object.keys(RL.ed).length){e.preventDefault();e.returnValue=''}});
 function rlVal(s,k){const e=RL.ed[s.id];return e&&e[k]!==undefined?e[k]:(s[k]||'')}
 function rlDup(list,k){const m={};list.forEach(s=>{const v=String(rlVal(s,k)).trim();if(v)(m[v]=m[v]||[]).push(s.id)});const d=new Set();Object.values(m).forEach(a=>{if(a.length>1)a.forEach(i=>d.add(i))});return d}
@@ -7578,7 +7576,7 @@ ${jrBox()}<div class="box"><select id="rl_c">${cl.map(c=>`<option ${c===RL.cls?'
 <p class="muted small" style="margin-top:8px">Total students: <b>${list.length}</b></p></div>
 <div class="row" style="position:sticky;bottom:64px"><button class="btn grow" id="rl_all" ${n?'':'disabled'}>Save all (${n})</button>${n?'<button class="btn sec" id="rl_x">Cancel</button>':''}</div>`;
  $('#rl_c').onchange=e=>{RL.cls=e.target.value;RL.ed={};viewRolls()};
- if($('#jr_pv'))$('#jr_pv').onclick=()=>{RL.jr=jrPlan();viewRolls()};if($('#jr_x'))$('#jr_x').onclick=()=>{RL.jr=null;viewRolls()};if($('#jr_ok'))$('#jr_ok').onclick=()=>ask('Save the new Jr.KG roll numbers for all sections? A backup is taken first.',jrApply,'Yes, save');
+ if($('#jr_pv'))$('#jr_pv').onclick=()=>{RL.jr=jrPlan(RL.cls);viewRolls()};if($('#jr_x'))$('#jr_x').onclick=()=>{RL.jr=null;viewRolls()};if($('#jr_ok'))$('#jr_ok').onclick=()=>ask('Save the new roll numbers for '+RL.cls+'? A backup is taken first.',jrApply,'Yes, save');
  v.querySelectorAll('[data-rk]').forEach(i=>i.oninput=()=>{const s=list.find(x=>x.id===i.dataset.id);const o=RL.ed[s.id]||(RL.ed[s.id]={});o[i.dataset.rk]=nd(i.value).trim().toUpperCase();if((o.roll===undefined||o.roll===(s.roll||''))&&(o.att===undefined||o.att===(s.att||'')))delete RL.ed[s.id];const b=v.querySelector(`[data-rs="${CSS.escape(s.id)}"]`);if(b)b.disabled=!RL.ed[s.id];const k=Object.keys(RL.ed).length,a=$('#rl_all');a.disabled=!k;a.textContent='Save all ('+k+')'});
  const fill=k=>{list.forEach((s,i)=>{const o=RL.ed[s.id]||(RL.ed[s.id]={});o[k]=String(i+1)});viewRolls()};
  $('#rl_fr').onclick=()=>fill('roll');$('#rl_fa').onclick=()=>fill('att');
@@ -9108,7 +9106,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v359';
+const APP_BUILD='due-v360';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
