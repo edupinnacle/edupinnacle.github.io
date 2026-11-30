@@ -4021,16 +4021,17 @@ function gsRun(q){q=String(q||'').trim();const out={tabs:[],kids:[],vill:[],rout
  const all=allStudents().filter(gsAllowed);
  if(rm){const rn=rm[1].toUpperCase();const k=all.filter(s=>routeNum(s.route1).toUpperCase()===rn||routeNum(s.route2).toUpperCase()===rn);out.routes.push({rn,n:k.length,st:vu(rStart(rn)||rStart(rm[1]))});out.kids=k.slice(0,40);out.more=Math.max(0,k.length-40);return out}
  const vset={};
- all.forEach(s=>{const hay=gsT([s.name,s.father,s.mother,s.cls,s.village,s.route1,s.stop1,s.sr,s.roll].join(' ')),hsk=gsWs([s.name,s.father,s.mother,s.village].join(' '));let ok=hit(hay,hsk);
-  if(!ok&&digits.length>=3){ok=[s.contact,s.contact2,s.emg,s.sr,s.roll,s.id].some(x=>String(x||'').replace(/\D/g,'').includes(digits))}
+ all.forEach(s=>{const hay=gsT([s.name,s.father,s.mother,s.cls,s.village,s.route1,s.stop1,s.sr,s.roll,s.spec].join(' ')),hsk=gsWs([s.name,s.father,s.mother,s.village].join(' '));let ok=hit(hay,hsk);
+  if(!ok&&digits.length>=3){ok=[s.contact,s.contact2,s.emg,s.sr,s.roll,s.id,s.spec].some(x=>String(x||'').replace(/\D/g,'').includes(digits))}
   if(ok)out.kids.push(s);
   const vv=vu(s.village);if(vv&&hit(gsT(vv),gsWs(vv))){vset[vv]=(vset[vv]||0)+1}});
  Object.keys(vset).sort().slice(0,6).forEach(v=>out.vill.push({v,n:vset[v]}));
+ if(/^\d{1,6}$/.test(qt)){const ex=s=>[s.spec,s.sr,s.roll].some(x=>String(x||'').trim()===qt);out.kids.sort((a,b)=>(ex(b)?1:0)-(ex(a)?1:0))}
  out.more=Math.max(0,out.kids.length-40);out.kids=out.kids.slice(0,40);
  if(isAdmin())Object.entries(S.staff||{}).forEach(([id,p])=>{if(!p||id==='admin'||!p.name)return;const ok=hit(gsT(p.name),gsWs(p.name))||(digits.length>=4&&String(p.mobile||'').replace(/\D/g,'').includes(digits));if(ok)out.staff.push({id,name:p.name,cat:p.cat,mobile:p.mobile||''})});
  return out}
 function gsOpen(pre){let ov=$('#gs_ov');if(!ov){ov=document.createElement('div');ov.id='gs_ov';ov.style.cssText='position:fixed;inset:0;z-index:40;background:var(--bg,#fff);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top,0px)) 12px 0';document.body.appendChild(ov)}
- ov.hidden=false;ov.innerHTML=`<div class="row" style="gap:6px;margin-bottom:6px"><input id="gs_q" class="grow" type="search" placeholder="Search anything — name, number, village, route, tab" autocomplete="off" style="font-size:16px"><button class="btn sec" id="gs_mic" title="Speak">🎤</button><button class="btn sec" id="gs_x">✕</button></div><div class="small muted" id="gs_hint" style="margin-bottom:4px"></div><div id="gs_r" style="overflow:auto;flex:1;padding-bottom:90px"></div>`;
+ ov.hidden=false;ov.innerHTML=`<div class="row" style="gap:6px;margin-bottom:6px"><input id="gs_q" class="grow" type="search" placeholder="Child: name, Special ID, SR, mobile, village, father…" autocomplete="off" style="font-size:16px"><button class="btn sec" id="gs_mic" title="Speak">🎤</button><button class="btn sec" id="gs_x">✕</button></div><div class="small muted" id="gs_hint" style="margin-bottom:4px"></div><div id="gs_r" style="overflow:auto;flex:1;padding-bottom:90px"></div>`;
  const q=$('#gs_q');q.value=pre||GS.q||'';const draw=()=>{GS.q=q.value;gsDraw()};q.oninput=()=>{clearTimeout(gsOpen.t);gsOpen.t=setTimeout(draw,250)};$('#gs_x').onclick=gsClose;
  $('#gs_mic').onclick=gsMic;draw();setTimeout(()=>{try{q.focus()}catch(e){}},50)}
 function gsClose(){const ov=$('#gs_ov');if(ov)ov.hidden=true;try{GS.rec&&GS.rec.stop()}catch(e){}}
@@ -4038,13 +4039,15 @@ function gsMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
  const r=new SR();GS.rec=r;r.lang='hi-IN';r.interimResults=false;r.maxAlternatives=1;const b=$('#gs_mic');b.textContent='🔴';
  r.onresult=e=>{const t=(e.results[0]&&e.results[0][0]&&e.results[0][0].transcript)||'';$('#gs_q').value=t;GS.q=t;$('#gs_hint').textContent='Heard: '+t;gsDraw()};
  r.onerror=e=>{toast('Could not hear. Try again or type.',3500)};r.onend=()=>{const m=$('#gs_mic');if(m)m.textContent='🎤'};try{r.start()}catch(e){toast('Voice could not start.',3500)}}
+function gsFeeOk(){return !!(S.me&&(isAdmin()||S.me.cat==='acct'))}
+function gsFee(s){if(!gsFeeOk())return'';if(s.rte)return' · <b style="color:#c2410c">RTE</b>';const d=adDue(s),sp={sp:'Special cash',ex:'Exempted',st:'Staff child',su:'Disputed',rt:'Might be RTE',xs:'Ex-student',cd:'Class differs'}[s.fsp];return' · <span class="muted">Fee due</span> <b style="color:'+(d>0?'#b91c1c':'#15803d')+'">₹'+d.toLocaleString('en-IN')+'</b>'+(sp?' <span class="muted">('+sp+')</span>':'')}
 function gsDraw(){const R=$('#gs_r');if(!R)return;const q=GS.q,o=gsRun(q);const adm=isAdmin();
- if(!String(q).trim()){R.innerHTML='<p class="muted small">Type or speak: a child\'s name, mobile number, SR/roll, father/mother, village, "route 3", or a tab name like "data access".</p>';return}
+ if(!String(q).trim()){R.innerHTML='<p class="muted small">Type or speak: a child\'s name, Special ID, SR number, mobile number, roll, father/mother, village, "route 3", or a tab name like "data access".</p>';return}
  const sec=(t,h)=>h?`<h4 style="margin:12px 0 4px">${t}</h4>${h}`:'';
  const tabs=o.tabs.slice(0,8).map(x=>`<div class="box row" style="margin:4px 0;gap:8px"><div class="grow"><b>${esc(x.nm)}</b><div class="small muted">${esc(x.gn)}</div></div><button class="btn sm" data-gt="${esc(x.id)}|${esc(x.g)}">Open</button></div>`).join('');
  const vil=o.vill.map(x=>`<div class="box row" style="margin:4px 0;gap:8px"><div class="grow"><b>${esc(x.v)}</b><div class="small muted">${x.n} children</div></div><button class="btn sm sec" data-gv="${esc(x.v)}">Show children</button></div>`).join('');
  const rt=o.routes.map(x=>`<div class="box" style="margin:4px 0"><b>Route ${esc(x.rn)}</b> ${x.st?'<span class="muted small">('+esc(x.st)+')</span>':''} · ${x.n} children</div>`).join('');
- const kids=o.kids.map(s=>`<div class="box" style="margin:4px 0"><div class="row" style="gap:6px"><div class="grow"><b>${esc(tc(s.name))}</b> <span class="small muted">${esc(s.cls)}${s.roll?' · Roll '+esc(s.roll):''}</span><div class="small muted">F: ${esc(tc(s.father)||'—')} · ${esc(s.contact||'—')}</div><div class="small muted">${esc(vu(s.village)||'no village')}${s.route1?' · Route '+esc(routeNum(s.route1)):''}</div></div></div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm sec" data-go="${esc(s.id)}">Open</button><button class="btn sm" data-ge="${esc(s.id)}">✏ Change</button>${adm?`<button class="btn sm sec" data-gw="${esc(s.id)}">Give work</button>`:''}</div></div>`).join('')+(o.more?`<p class="small muted">${o.more} more — type more letters to narrow down.</p>`:'');
+ const kids=o.kids.map(s=>`<div class="box" style="margin:4px 0"><div class="row" style="gap:6px"><div class="grow"><b>${esc(tc(s.name))}</b> <span class="small muted">${esc(s.cls)}${s.roll?' · Roll '+esc(s.roll):''}</span><div class="small muted">F: ${esc(tc(s.father)||'—')} · ${esc(s.contact||'—')}</div><div class="small muted">${esc(vu(s.village)||'no village')}${s.route1?' · Route '+esc(routeNum(s.route1)):''}</div><div class="small" style="margin-top:2px"><span class="muted">Special ID</span> <b>${esc(s.spec||'—')}</b> · <span class="muted">SR</span> <b>${esc(s.sr||'—')}</b>${gsFee(s)}</div></div></div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm sec" data-go="${esc(s.id)}">Open</button>${gsFeeOk()?`<button class="btn sm sec" data-gf="${esc(s.id)}">⋮ Fee & portal</button>`:''}<button class="btn sm" data-ge="${esc(s.id)}">✏ Change</button>${adm?`<button class="btn sm sec" data-gw="${esc(s.id)}">Give work</button>`:''}</div></div>`).join('')+(o.more?`<p class="small muted">${o.more} more — type more letters to narrow down.</p>`:'');
  const stf=o.staff.map(p=>`<div class="box row" style="margin:4px 0;gap:6px;flex-wrap:wrap"><div class="grow"><b>${esc(p.name)}</b><div class="small muted">${esc(catLabel(p.cat)||'')} ${esc(p.mobile)}</div></div><button class="btn sm sec" data-gs="${esc(p.id)}">Give work</button></div>`).join('');
  const sbs=(o.subs||[]).slice(0,8).map(i=>`<div class="box row" style="margin:4px 0;gap:8px"><div class="grow"><b>${esc(GSSUB[i].nm)}</b><div class="small muted">${esc(GSSUB[i].in)}</div></div><button class="btn sm" data-gsub="${i}">Open</button></div>`).join('');
  R.innerHTML=(sec('Options inside screens',sbs)+sec('Screens',tabs)+sec('Routes',rt)+sec('Villages',vil)+sec('Children ('+(o.kids.length+(o.more||0))+')',kids)+sec('Staff',stf))||'<p class="muted small">Nothing found. Try fewer letters, or another spelling.</p>';
@@ -4052,6 +4055,7 @@ function gsDraw(){const R=$('#gs_r');if(!R)return;const q=GS.q,o=gsRun(q);const 
  R.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{const[i,g]=b.dataset.gt.split('|');gsClose();go(i,g)});
  R.querySelectorAll('[data-gv]').forEach(b=>b.onclick=()=>{$('#gs_q').value=b.dataset.gv;GS.q=b.dataset.gv;gsDraw()});
  R.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openStudent(b.dataset.go));
+ R.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>fupOpts(b.dataset.gf,()=>gsDraw()));
  R.querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{const s=findStudent(b.dataset.ge);if(!s)return;if(adm&&can('edit'))editStudent(s,'admin');else editStudent(s,'sugg')});
  R.querySelectorAll('[data-gw]').forEach(b=>b.onclick=()=>{XW.kids=[b.dataset.gw];XW.title='';gsClose();go('xwk','acad');if(S.tab==='xwk')viewXwk()});
  R.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{XW.who=new Set([b.dataset.gs]);gsClose();go('xwk','acad');if(S.tab==='xwk')viewXwk()})}
@@ -8914,7 +8918,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v344';
+const APP_BUILD='due-v345';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
