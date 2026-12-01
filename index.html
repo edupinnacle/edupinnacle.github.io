@@ -662,7 +662,7 @@ function deliver(filename,blob){return new Promise(res=>{const type=blob.type||(
   if(canShare){try{await navigator.share({files:[file],title,text});close();return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await dl(filename,blob)}catch(e){}
   toast('File saved. Now attach it in '+(kind==='wa'?'WhatsApp':'the email')+'.',6000);
-  setTimeout(()=>{try{location.href=kind==='wa'?'https://wa.me/?text='+encodeURIComponent(text):'mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text+'\n\n(Please attach the saved file: '+filename+')')}catch(e){}},900);close()};
+  setTimeout(()=>{try{location.href=kind==='wa'?waUrl('https://wa.me/?text='+encodeURIComponent(text)):'mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text+'\n\n(Please attach the saved file: '+filename+')')}catch(e){}},900);close()};
  $('#dv_wa').onclick=()=>send('wa');$('#dv_em').onclick=()=>send('em');
  if(canShare)$('#dv_sh').onclick=()=>send('other')})}
 
@@ -5340,6 +5340,12 @@ function viewNfr(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  const get=id=>all.find(x=>x.id===id);v.querySelectorAll('[data-nfe]').forEach(b=>b.onclick=()=>nfEdit(y,get(b.dataset.nfe),rd));v.querySelectorAll('[data-nfd]').forEach(b=>b.onclick=()=>nfToD(y,get(b.dataset.nfd),rd));
  v.querySelectorAll('[data-nfx]').forEach(b=>b.onclick=()=>{const e=get(b.dataset.nfx);ask('Delete the form entry of <b>'+esc(tc(e.nm))+'</b>?',async()=>{busy('Saving…');try{await nfSave(y,nfList(y).filter(x=>x.id!==e.id));unbusy();toast('Deleted',2000);rd()}catch(er){unbusy();toast(errMsg(er),6000)}},'Yes, delete')})}
 
+// ===== v377: open WhatsApp links in WhatsApp Business (Android) =====
+function waApp(){try{const v=localStorage.getItem('ris_waapp');return v===null?'w4b':v}catch(e){return 'w4b'}}
+function waUrl(u){try{u=String(u);if(waApp()!=='w4b'||!/Android/i.test(navigator.userAgent))return u;const m=u.match(/^https:\/\/wa\.me\/(\d*)\/?\?(.*)$/i);if(!m)return u;return 'intent://send?'+(m[1]?'phone='+m[1]+'&':'')+m[2]+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url='+encodeURIComponent(u)+';end'}catch(e){return u}}
+(function(){const wo=window.open;window.open=function(u){if(typeof u==='string'&&/^https:\/\/wa\.me\//i.test(u)){const x=waUrl(u);if(x!==u){location.href=x;return null}}return wo.apply(window,arguments)};
+document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;const hr=a.getAttribute('href')||'';if(!/^https:\/\/wa\.me\//i.test(hr))return;const x=waUrl(hr);if(x===hr)return;e.preventDefault();location.href=x},true)})();
+function waAppBar(){const v=$('#view'),h2=v&&v.querySelector('h2');if(!h2||$('#wa_app'))return;const cur=waApp();h2.insertAdjacentHTML('afterend',`<div class="box" id="wa_app" style="padding:6px 10px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small">WhatsApp links open in:</span><select id="wa_sel" style="width:auto"><option value="w4b" ${cur==='w4b'?'selected':''}>WhatsApp Business</option><option value="" ${cur===''?'selected':''}>Normal WhatsApp</option></select></div><div class="small muted">Applies to every WhatsApp button (text messages). A PDF shared through the phone's share list lets you pick WhatsApp Business there.</div></div>`);$('#wa_sel').onchange=e=>{try{localStorage.setItem('ris_waapp',e.target.value)}catch(_){}toast(e.target.value==='w4b'?'Will open in WhatsApp Business.':'Will open in normal WhatsApp.',2500)}}
 // ===== v372: Fee notice (3 per A4, no school name) =====
 const FNB_DEF='प्रिय अभिभावक महोदय,\nआज दिनांक {तारीख} हो चुकी है, इस समय HALF YEARLY EXAM भी चल रहे हैं, परन्तु आपके बच्चे की फीस अभी तक जमा नहीं करवाई गई है। विद्यालय की व्यवस्थाओं को बनाए रखने और उन्नत करने हेतु आपका सहयोग आवश्यक है।\nजैसा कि आपको विदित है कि 31 August तक फीस नहीं जमा कराने पर 1 सितंबर से प्रतिमाह विलंब शुल्क देय है, अतः आपसे निवेदन है कि और अधिक विलंब शुल्क से बचने के लिए अविलंब *अगले {दिन} दिवस के अन्दर* फीस जमा करवाएं।\n*KINDLY IGNORE IF YOU’VE ALREADY PAID.*\n*LOOKING FORWARD FOR YOUR POSITIVE RESPONSE.*';
 const FNT={sc:'sch',cls:'',sec:'',q:'',id:'',min:'',max:'',vil:'',sur:'',so:'cls',pg:'',stop:'',skip:new Set(),days:'3',dt:'',rn:'01',f:'all',body:(()=>{try{return localStorage.getItem('ris_fnbody2')||FNB_DEF}catch(e){return FNB_DEF}})()};
@@ -5384,7 +5390,8 @@ async function fntMake(P,days){await lib('html2canvas');await lib('jspdf');const
  if($('#nt_cx'))$('#nt_cx').onclick=()=>{FNT.stop='x';$('#nt_cx').textContent='Cancelling…'};if($('#nt_ck'))$('#nt_ck').onclick=()=>{FNT.stop='k';$('#nt_ck').textContent='Stopping…'};
  let done=0;for(let p=0;p<np;p++){if(FNT.stop)break;busyP('Making page '+(p+1)+' of '+np+'…',p/np);stg.innerHTML=fntPage(pgs[p],days);const el=stg.firstElementChild;const cv=await html2canvas(el,{scale:1.6,backgroundColor:'#ffffff',logging:false,width:794,height:1123});if(FNT.stop)break;if(done)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.88),'JPEG',0,0,210,297);done++;await new Promise(r=>setTimeout(r,30))}
  stg.innerHTML='';if(FNT.stop==='x'||!done)return null;return pdf.output('blob')}
-function viewFnot(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="muted">Only the admin can open this.</p>';return}
+function viewFnot(){viewFnot0();try{waAppBar()}catch(e){}}
+function viewFnot0(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="muted">Only the admin can open this.</p>';return}
  const pool=fntPool(),base=[...new Set(pool.map(s=>baseOf(s.cls)))].sort(cmpClass),secs=[...new Set(pool.map(s=>s.cls))].sort(cmpClass);
  const L=fntList(),P=L.filter(s=>!FNT.skip.has(s.id)),tot=P.reduce((a,s)=>a+Math.round(+s.fdue||0),0);
  const kq=FNT.q.trim().toLowerCase(),kh=FNT.sc==='kid'&&kq?pool.filter(s=>stHit(s,kq)||String(s.father||'').toLowerCase().includes(kq)).slice(0,12):[];
@@ -8488,7 +8495,7 @@ async function ctSend(d,kind){busy('Creating PDF…');let blob;try{blob=await ct
  const fn=ctFile(d),file=new File([blob],fn,{type:'application/pdf'}),title=CTYPES[d.type].n+' - '+d.name,text='Radiant International School, Kharsan — '+title;let can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
  if(can){try{await navigator.share({files:[file],title,text});return}catch(e){if(e&&e.name==='AbortError')throw e}}
  try{await dl(fn,blob)}catch(e){}toast('File saved. Now attach it in '+(kind==='wa'?'WhatsApp':'the email')+'.',6000);
- setTimeout(()=>{try{location.href=kind==='wa'?'https://wa.me/?text='+encodeURIComponent(text):'mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text+'\n\n(Please attach the saved file: '+fn+')')}catch(e){}},900)}
+ setTimeout(()=>{try{location.href=kind==='wa'?waUrl('https://wa.me/?text='+encodeURIComponent(text)):'mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text+'\n\n(Please attach the saved file: '+fn+')')}catch(e){}},900)}
 function ctPrint(d){const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;width:0;height:0;border:0';document.body.appendChild(f);const doc=f.contentWindow.document;
  doc.open();doc.write('<!doctype html><meta charset="utf-8"><title>'+esc(CTYPES[d.type].n)+'</title><style>@page{size:A4;margin:0}body{margin:0}'+ctCss()+'</style>'+ctHTML(d));doc.close();
  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Printing is not available here; use PDF.',5000)}setTimeout(()=>f.remove(),60000)},700)}
@@ -8976,7 +8983,8 @@ function viewSrReg(){const v=$('#view');const all=allStudents(true).filter(s=>!s
 const FDP={sd:'',dt:'',q:'',id:'',mode:'cash',bank:'',by:'',who:'',ref:'',amt:'',kind:'',ok:null};
 function fdTs(iso){const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m||iso===today())return Date.now();const n=new Date();return new Date(+m[1],+m[2]-1,+m[3],n.getHours(),n.getMinutes(),n.getSeconds()).getTime()}
 function fdIso(ms){const d=new Date(ms),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
-function viewFdep(){const v=$('#view');if(!FDP.dt)FDP.dt=today();if(!FDP.sd)FDP.sd=today();if(!(isAdmin()||(S.me&&S.me.cat==='acct'))){v.innerHTML='<p class="muted">Only the admin or the accountant can open this.</p>';return}
+function viewFdep(){viewFdep0();try{waAppBar()}catch(e){}}
+function viewFdep0(){const v=$('#view');if(!FDP.dt)FDP.dt=today();if(!FDP.sd)FDP.sd=today();if(!(isAdmin()||(S.me&&S.me.cat==='acct'))){v.innerHTML='<p class="muted">Only the admin or the accountant can open this.</p>';return}
  const inr=n=>'₹'+(+n||0).toLocaleString('en-IN'),fa=s=>Math.round(+s.fdue||0);
  const modeNm=k=>FUP_M[k]||k;
  const all=allStudents().filter(s=>!s.left);
@@ -9329,7 +9337,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v376';
+const APP_BUILD='due-v377';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
