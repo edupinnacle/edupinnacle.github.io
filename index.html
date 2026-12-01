@@ -5342,7 +5342,7 @@ function viewNfr(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
 
 // ===== v372: Fee notice (3 per A4, no school name) =====
 const FNB_DEF='प्रिय अभिभावक महोदय,\nआज दिनांक {तारीख} हो चुकी है, इस समय HALF YEARLY EXAM भी चल रहे हैं, परन्तु आपके बच्चे की फीस अभी तक जमा नहीं करवाई गई है। विद्यालय की व्यवस्थाओं को बनाए रखने और उन्नत करने हेतु आपका सहयोग आवश्यक है।\nजैसा कि आपको विदित है कि 31 August तक फीस नहीं जमा कराने पर 1 सितंबर से प्रतिमाह विलंब शुल्क देय है, अतः आपसे निवेदन है कि और अधिक विलंब शुल्क से बचने के लिए अविलंब *अगले {दिन} दिवस के अन्दर* फीस जमा करवाएं।\n*KINDLY IGNORE IF YOU’VE ALREADY PAID.*\n*LOOKING FORWARD FOR YOUR POSITIVE RESPONSE.*';
-const FNT={sc:'sch',cls:'',sec:'',q:'',id:'',min:'',skip:new Set(),days:'3',dt:'',rn:'01',f:'all',body:(()=>{try{return localStorage.getItem('ris_fnbody2')||FNB_DEF}catch(e){return FNB_DEF}})()};
+const FNT={sc:'sch',cls:'',sec:'',q:'',id:'',min:'',max:'',skip:new Set(),days:'3',dt:'',rn:'01',f:'all',body:(()=>{try{return localStorage.getItem('ris_fnbody2')||FNB_DEF}catch(e){return FNB_DEF}})()};
 const fntDt=()=>{const d=FNT.dt||today();return d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4)};
 const fntSent=s=>!!(s.nw1||s.nw2||s.nw3);
 const fntFill=(s,t)=>String(t).replace(/\{नाम\}/g,tc(s.name)).replace(/\{कक्षा\}/g,s.cls||'').replace(/\{पिता\}/g,tc(s.father||'')).replace(/\{ग्राम\}/g,tc(s.village||'')).replace(/\{राशि\}/g,ffntInr(Math.round(+s.fdue||0))).replace(/\{दिन\}/g,FNT.days||'3').replace(/\{तारीख\}/g,fntDt());
@@ -5355,7 +5355,7 @@ function fntList(){let L=fntPool();const m=+FNT.min||0;
  if(FNT.sc==='cls'){L=FNT.cls?L.filter(s=>baseOf(s.cls)===FNT.cls):[]}
  else if(FNT.sc==='sec'){L=FNT.sec?L.filter(s=>s.cls===FNT.sec):[]}
  else if(FNT.sc==='kid'){L=FNT.id?L.filter(s=>s.id===FNT.id):[]}
- if(m>0)L=L.filter(s=>Math.round(+s.fdue||0)>=m);
+ if(m>0)L=L.filter(s=>Math.round(+s.fdue||0)>=m);const mx=+FNT.max||0;if(mx>0)L=L.filter(s=>Math.round(+s.fdue||0)<=mx);
  if(FNT.f==='uns')L=L.filter(s=>!fntSent(s));else if(FNT.f==='snt')L=L.filter(fntSent);
  return L.sort((a,b)=>cmpClass(a.cls,b.cls)||(parseInt(a.roll,10)||9999)-(parseInt(b.roll,10)||9999)||String(a.name).localeCompare(String(b.name)))}
 function fntSlot(s,last,days){const amt=ffntInr(Math.round(+s.fdue||0)),vil=String(s.village||'').trim(),mob=rw10(s.contact)||rw10(s.contact2),mb=mob?mob.slice(0,5)+' '+mob.slice(5):'';
@@ -5382,7 +5382,7 @@ function viewFnot(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mut
 ${FNT.sc==='cls'?`<select id="nt_c" style="margin-top:8px;width:100%"><option value="">Choose class…</option>${base.map(c=>`<option ${FNT.cls===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}
 ${FNT.sc==='sec'?`<select id="nt_s" style="margin-top:8px;width:100%"><option value="">Choose section…</option>${secs.map(c=>`<option ${FNT.sec===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}
 ${FNT.sc==='kid'?`<input type="search" id="nt_q" placeholder="Search child name / father" value="${esc(FNT.q)}" style="margin-top:8px;width:100%">${kh.map(s=>`<button class="btn sec sm" data-nk="${esc(s.id)}" style="margin:4px 4px 0 0">${esc(tc(s.name))} · ${esc(s.cls)} · ${ffntInr(s.fdue)}</button>`).join('')}`:''}
-<div class="row" style="gap:8px;margin-top:8px;align-items:center"><label class="small">Due this amount or more (₹)</label><input id="nt_m" inputmode="numeric" maxlength="7" placeholder="e.g. 5000 (blank = all)" value="${esc(FNT.min)}" style="width:150px"></div>
+<div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><label class="small">Fee due from (₹)</label><input id="nt_m" inputmode="numeric" maxlength="7" placeholder="e.g. 1" value="${esc(FNT.min)}" style="width:100px"><label class="small">to (₹)</label><input id="nt_x" inputmode="numeric" maxlength="7" placeholder="e.g. 500" value="${esc(FNT.max)}" style="width:100px"></div><div class="small muted">Both ends are included. Leave "to" blank for no upper limit. Example: 1 to 500, then 501 and above.</div>
 <div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><label class="small">Reminder no. (R.NO.)</label><input id="nt_rn" maxlength="4" value="${esc(FNT.rn)}" style="width:70px"><label class="small">Date</label><input type="date" id="nt_dt" value="${esc(FNT.dt||today())}" style="width:auto"></div><div class="row" style="gap:8px;margin-top:8px;align-items:center"><label class="small">Pay within (days)</label><input id="nt_d" inputmode="numeric" maxlength="2" value="${esc(FNT.days)}" style="width:70px"></div></div>
 <details class="box"><summary style="cursor:pointer"><b>✉ Notice message</b> <span class="small muted">— same text goes in the PDF and on WhatsApp (tap to edit)</span></summary><div class="small muted" style="margin-top:6px">Use {नाम} {कक्षा} {पिता} {ग्राम} {राशि} {तारीख} {दिन}. Put *stars* around words to make them bold.</div><textarea id="nt_b" rows="7" style="width:100%;margin-top:4px">${esc(FNT.body)}</textarea><div class="row" style="gap:6px;margin-top:4px"><button class="btn sec sm" id="nt_bd">Back to the standard message</button></div></details>
 <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['all','All'],['uns','WhatsApp not sent'],['snt','WhatsApp sent']].map(([k,t])=>`<button class="chip" data-nf="${k}" style="${FNT.f===k?'background:#1a4f9c;color:#fff;border-color:#1a4f9c':''}">${t}</button>`).join('')}</div>
@@ -5398,7 +5398,7 @@ ${FNT.sc==='kid'?`<input type="search" id="nt_q" placeholder="Search child name 
  if($('#nt_c'))$('#nt_c').onchange=e=>{FNT.cls=e.target.value;viewFnot()};if($('#nt_s'))$('#nt_s').onchange=e=>{FNT.sec=e.target.value;viewFnot()};
  if($('#nt_q')){const qi=$('#nt_q');qi.oninput=e=>{FNT.q=e.target.value;const p=qi.selectionStart;viewFnot();const n=$('#nt_q');n.focus();try{n.setSelectionRange(p,p)}catch(_){}}}
  v.querySelectorAll('[data-nk]').forEach(b=>b.onclick=()=>{FNT.id=b.dataset.nk;FNT.q='';viewFnot()});
- $('#nt_m').onchange=e=>{FNT.min=e.target.value.replace(/\D/g,'');viewFnot()};$('#nt_d').onchange=e=>{FNT.days=e.target.value.replace(/\D/g,'')||'3';viewFnot()};$('#nt_rn').onchange=e=>{FNT.rn=(e.target.value.trim()||'01').slice(0,4);viewFnot()};$('#nt_dt').onchange=e=>{FNT.dt=e.target.value||today();viewFnot()};
+ $('#nt_m').onchange=e=>{FNT.min=e.target.value.replace(/\D/g,'');viewFnot()};$('#nt_x').onchange=e=>{FNT.max=e.target.value.replace(/\D/g,'');viewFnot()};$('#nt_d').onchange=e=>{FNT.days=e.target.value.replace(/\D/g,'')||'3';viewFnot()};$('#nt_rn').onchange=e=>{FNT.rn=(e.target.value.trim()||'01').slice(0,4);viewFnot()};$('#nt_dt').onchange=e=>{FNT.dt=e.target.value||today();viewFnot()};
  v.querySelectorAll('[data-nx]').forEach(i=>i.onchange=()=>{i.checked?FNT.skip.delete(i.dataset.nx):FNT.skip.add(i.dataset.nx);viewFnot()});
  $('#nt_all').onclick=()=>{L.forEach(s=>FNT.skip.delete(s.id));viewFnot()};$('#nt_none').onclick=()=>{L.forEach(s=>FNT.skip.add(s.id));viewFnot()};
  $('#nt_go').onclick=async()=>{if(!P.length)return;busy('Making the notices…');let blob=null;try{blob=await fntMake(P,FNT.days||'3')}catch(e){blob=null}unbusy();if(!blob)return toast('Could not make the PDF. Try again.',5000);
@@ -9311,7 +9311,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v374';
+const APP_BUILD='due-v375';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
