@@ -912,6 +912,7 @@ function navGroups0(){const inb=Object.keys(S.suggest).length+Object.keys(S.flag
 const NAVMODE=()=>{try{return localStorage.getItem('ris_nav')==='old'?'old':'new'}catch(e){return'new'}};
 const SPT=['home','grp','fav','menu'];
 const NG=[
+['rte','🎒','RTE','RTE आरटीई — Jan Aadhaar, verification, books, forms',['jan','aadh','nfr','rtew','rtbk','nrtw']],
 ['acad','🎓','Students & Academics','Students, classes, roll, teachers',['students','srreg','jan','aadh','nfr','secsum','pocc','classes','natd','dacc','dent','prof','ldiag','ptrial','pset','gwk','xwk','xreg','rsl','myc','phones','clist','rolls','rned','rtew','rtbk','nrtw','fdmsg','spid','clsec','divide','provs','attd','abf','gender','gall','cnts','dups','susp','sibmgr','bpaste','rollfmt','alumni','chk','pwrm','padd','pfix','aplt','rank','scc','scn','rqa','rqt','exm','exe','exrq']],
 ['exam','📝','Exams & Marks','Admit cards, marks slips',['admit','sgn','syl','xrank','rkent','rank','imp26','marks','mslip','perf','bexam','msd']],
 ['fees','💰','Fees & Accounts','Fees, certificates, stock, bank accounts',['fdep','fup','fdst','fdmsg','certs','feesys','recov','stock','bank']],
@@ -925,7 +926,7 @@ const NG=[
 ['rep','📊','Reports','Counts, reports',['rep','busrep','prn','cnts','drep','svrep']],
 ['off','📄','Office & Documents','Letterhead, certificates',['pcenter','ttab','pfbk','clh','resp','wmon','insp','monrep','monset','sctl','lhead','certs','mslip','perf','msd','tca','stcl']],
 ['mgmt','⚙️','Management & Settings','Settings, tasks, checks',['short','settings','tasks','drep','appchk','inbox']]];
-const NGCOL={acad:'#1d4ed8',exam:'#7c3aed',fees:'#047857',trans:'#ea580c',hr:'#be185d',idc:'#0e7490',att:'#4d7c0f',adm:'#b45309',act:'#6d28d9',rep:'#334155',off:'#9a3412',mgmt:'#0f172a',req:'#dc2626'};
+const NGCOL={rte:'#b91c1c',acad:'#1d4ed8',exam:'#7c3aed',fees:'#047857',trans:'#ea580c',hr:'#be185d',idc:'#0e7490',att:'#4d7c0f',adm:'#b45309',act:'#6d28d9',rep:'#334155',off:'#9a3412',mgmt:'#0f172a',req:'#dc2626'};
 const MN={q:''};
 const tfCfg=()=>(S.meta&&S.meta.tform)||{};
 const tfIv=()=>tfCfg().iv!=='0',tfPr=()=>tfCfg().pr!=='0';
@@ -6305,7 +6306,7 @@ function detailsBox(st){const dob=S.priv[st.id]&&S.priv[st.id].dob;const rows=[]
  if(st.sr)rows.push(['SR No.',srFull(st)]);if(st.adm)rows.push(['Admission date',fmtDate(st.adm)]);if(dob)rows.push(['Date of birth',fmtDate(dob)]);
  rows.push(['Father mobile',st.contact||'—']);rows.push(['Mother mobile',st.contact2||'—']);
  if(st.mother)rows.push(['Mother name',st.mother]);if(st.gender)rows.push(['Gender',st.gender==='F'?'Girl':'Boy']);if(st.cat2)rows.push(['Category',st.cat2]);
- if(st.spec)rows.push(['Special number',st.spec]);if(st.stopno)rows.push(['Bus stop no.',st.stopno]);if(st.nobus)rows.push(['Bus','Does not use school bus']);
+ if(st.spec)rows.push(['Special number',st.spec]);if(isAdmin()){if(st.aad)rows.push(['Aadhaar no.',aadFmt(st.aad)]);if(st.jan)rows.push(['Jan Aadhaar no.',st.jan])}if(st.stopno)rows.push(['Bus stop no.',st.stopno]);if(st.nobus)rows.push(['Bus','Does not use school bus']);
  if(st.sc)rows.push(['','Staff child']);if(st.tmp)rows.push(['','Not in PSP list (temporary)']);
  const el=elderInfo(st);if(el)rows.push(['Elder '+(el.rel==='sib'?'sibling':'cousin'),el.name+' (Class '+el.cls+')']);
  rows.push(['ID card',st.pd?'Printed '+fmtDate(st.pd):'Not printed yet']);
@@ -9245,7 +9246,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v369';
+const APP_BUILD='due-v370';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
