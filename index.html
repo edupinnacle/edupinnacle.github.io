@@ -4540,13 +4540,13 @@ ${[1,2,3].map(r=>`<div class="box"><b>Rank ${r}</b>${mine.filter(x=>x.rank===r).
 // ---- exam-wise rank lists (from the Marks module)
 const XR2={t:'ALL',cls:'',top:false,ld:false,err:''};
 const XR_T=[['Q','Quarterly'],['H','Half-Yearly'],['A','Yearly'],['QH','Quarterly + Half-Yearly'],['ALL','Overall (all three)']];
-async function xrLoad(){XR2.ld='busy';try{const C=mkCfg();for(const cn of mkClassList(C))await mkLoad(cn);XR2.ld=true;XR2.err=''}catch(e){XR2.ld=false;XR2.err=errMsg(e)}if(S.tab==='xrank')viewXrank()}
+async function xrLoad2(){XR2.ld='busy';try{const C=mkCfg();for(const cn of mkClassList(C))await mkLoad(cn);XR2.ld=true;XR2.err=''}catch(e){XR2.ld=false;XR2.err=errMsg(e)}if(S.tab==='xrank')viewXrank()}
 function xrVal(R,t){if(t==='Q'||t==='H'||t==='A'){const e=R.ex[t];return {ok:e.done&&e.any,o:e.o,m:e.m}}if(t==='QH'){const a=R.ex.Q,b=R.ex.H;return {ok:a.done&&b.done&&a.any&&b.any,o:a.o+b.o,m:a.m+b.m}}return {ok:R.done&&R.any,o:R.obt,m:R.max}}
 function xrBuild(t){const C=mkCfg(),by={},not={};mkClassList(C).forEach(cn=>{mkPsp(cn).forEach(s=>{const R=mkCalc(s,MK.cache[mkId(s.id)],C);if(!R)return;const b=baseOf(cn);const q=xrVal(R,t);if(!q.ok){not[b]=(not[b]||0)+1;return}(by[b]=by[b]||[]).push({s,o:q.o,m:q.m})})});
  return Object.keys(Object.assign({},by,not)).sort(cmpClass).map(b=>{const L=(by[b]||[]).sort((x,y)=>y.o-x.o||String(x.s.name).localeCompare(String(y.s.name)));L.forEach(x=>x.rank=1+L.filter(y=>y.o>x.o).length);return {b,L,not:not[b]||0}})}
 function xrRows(G){return G.filter(g=>!XR2.cls||g.b===XR2.cls).map(g=>({b:g.b,not:g.not,L:XR2.top?g.L.filter(x=>x.rank<=3):g.L}))}
 function viewXrank(){const v=$('#view');if(!isAdmin()){v.innerHTML='<div class="box"><p class="muted">Only the admin can open this.</p></div>';return}
- if(!XR2.ld){xrLoad();v.innerHTML='<h2>Exam rank lists</h2><p class="muted">Loading marks…</p>';return}if(XR2.ld==='busy'){v.innerHTML='<h2>Exam rank lists</h2><p class="muted">Loading marks…</p>';return}
+ if(!XR2.ld){xrLoad2();v.innerHTML='<h2>Exam rank lists</h2><p class="muted">Loading marks…</p>';return}if(XR2.ld==='busy'){v.innerHTML='<h2>Exam rank lists</h2><p class="muted">Loading marks…</p>';return}
  const G0=xrBuild(XR2.t),G=xrRows(G0),bases=G0.map(g=>g.b);const tn=(XR_T.find(x=>x[0]===XR2.t)||[0,''])[1];
  v.innerHTML=`<h2>Exam rank lists</h2><p class="small muted">Made from the Marks module (session ${esc(mkSes())}): Class 1-4 and 6-7. Only children whose marks are complete are ranked. Same total = same rank.</p>
 <div class="seg" style="margin:6px 0;flex-wrap:wrap">${XR_T.map(x=>`<button data-xt="${x[0]}" class="${XR2.t===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
@@ -6342,7 +6342,7 @@ function buildStudents(){const v=$('#view');const tch=!can('all');
 <div class="row" style="margin-bottom:8px"><select id="fy" class="grow"></select><select id="so" class="grow"><option value="">Sort: roll / name</option><option value="old">Sort: admission date (oldest first)</option><option value="new">Sort: admission date (newest first)</option><option value="vil">Sort: village A-Z</option><option value="route">Sort: bus route, then stop no.</option><option value="sur">Sort: surname (last word) A-Z</option><option value="name">Sort: name A–Z, whole list together (shows doubles)</option><option value="sr">Sort: SR number</option></select></div>
 <div class="row" style="margin-bottom:8px">${can('edit')?'<button class="btn sm" id="addst">+ New student</button>':''}${can('sugg')?'<button class="btn sec sm" id="addsg">+ Suggest new student</button>':''}${tch?'<button class="btn sec sm" id="pullst">Find a child from another class</button>':''}<button class="btn sec sm" id="exl">⬇ Export this list</button></div>
 <div id="stat" class="muted small" style="margin-bottom:6px"></div><div id="lkbar" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"></div><div class="box" id="list" style="padding-block:4px"></div></div>`;
- $('#q').oninput=e=>{S.q=e.target.value;S.more=60;updateList()};$('#fc').onchange=e=>{S.fcls=e.target.value;S.more=60;updateList()};
+ $('#q').oninput=e=>{S.q=e.target.value;S.more=60;clearTimeout(updateList._t);updateList._t=setTimeout(updateList,260)};$('#fc').onchange=e=>{S.fcls=e.target.value;S.more=60;updateList()};
  $('#fp').value=S.fph;$('#fp').onchange=e=>{S.fph=e.target.value;S.more=60;updateList()};$('#ff').value=S.fflag;$('#ff').onchange=e=>{S.fflag=e.target.value;S.more=60;updateList()};
  if($('#fr'))$('#fr').onchange=e=>{S.frte=e.target.checked;S.more=60;updateList()};$('#fy').onchange=e=>{S.fyear=e.target.value;S.more=60;updateList()};$('#so').value=S.sort;$('#so').onchange=e=>{S.sort=e.target.value;S.more=60;updateList()};
  if($('#addst'))$('#addst').onclick=()=>editStudent({cls:S.fcls&&can('all')?S.fcls:''},'admin');
@@ -6958,7 +6958,7 @@ function msPrnUI(v){const box=document.createElement('div');box.className='box';
 
 // ---- v349: Performa (blank marks-entry sheets, landscape, class-wise colours like the marks slips)
 const PF_COL={pre:['#ff8a5b','#fff3e0','#7a3b00',"'Trebuchet MS',Arial,sans-serif"],pri:['#1d6fb8','#eaf4fc','#0f3d66','Arial,Helvetica,sans-serif'],sec:['#1d3b6b','#f4f6fa','#1d3b6b',"Georgia,'Times New Roman',serif"],c5:['#1f7a4d','#eef8f1','#0e4a2c',"Georgia,'Times New Roman',serif"],c10:['#7a1f2b','#fbf1f2','#4d121b',"Georgia,'Times New Roman',serif"]};
-function pfPages(cn,ex){const C=mkCfg(),g=mkGrp(cn,C);if(!g)return[];const L=mkPsp(cn);if(!L.length)return[];
+function pfPagesP(cn,ex){const C=mkCfg(),g=mkGrp(cn,C);if(!g)return[];const L=mkPsp(cn);if(!L.length)return[];
  const k=msKind(cn),P=PF_COL[k]||PF_COL.sec,a=P[0],bg=P[1],tx=P[2],ff=P[3],ee=MS_E2[ex]||'Q',m=(C[g].ex||{})[ee]||{w:'',o:''},subs=mkSubjOf(cn,C,C[g]),per=20,n=subs.length;
  const tot=(+m.w+ +m.o)*n,fs=n>6?10:n>4?12:14,chunks=[];for(let i=0;i<L.length;i+=per)chunks.push(L.slice(i,i+per));
  const th=`border:1.5px solid ${a};background:${a};color:#fff;font-weight:700;text-align:center;font-size:${fs}px;padding:2px 3px`,th2=`border:1.5px solid ${a};background:${bg};color:${tx};font-weight:700;text-align:center;font-size:${Math.max(9,fs-2)}px;padding:2px 3px`;
@@ -6969,7 +6969,7 @@ function pfPages(cn,ex){const C=mkCfg(),g=mkGrp(cn,C);if(!g)return[];const L=mkP
 <table style="width:100%;border-collapse:collapse;margin-top:10px"><tr><th style="${th}" rowspan="2" width="36">S.No.</th><th style="${th}" rowspan="2" width="54">Roll No.</th><th style="${th}" rowspan="2">Student's Name</th>${subs.map(s=>`<th style="${th}" colspan="2">${esc(s)}</th>`).join('')}<th style="${th}" rowspan="2" width="62">Total<br><span style="font-weight:400">(${tot})</span></th><th style="${th}" rowspan="2" width="48">%</th><th style="${th}" rowspan="2" width="48">Rank</th></tr><tr>${subs.map(()=>`<th style="${th2}">Written<br><span style="font-weight:400">(${m.w})</span></th><th style="${th2}">Oral<br><span style="font-weight:400">(${m.o})</span></th>`).join('')}</tr>${rows}</table>
 <div style="margin-top:auto;display:flex;justify-content:space-between;padding:0 30px;font-size:14px">${[['Class Teacher',sgImg(cn)],['Exam Incharge',sg.inch],['Principal',sg.pr]].map(x=>`<div style="width:230px;text-align:center"><div style="height:46px;display:flex;align-items:flex-end;justify-content:center">${x[1]?`<img src="${x[1]}" style="max-height:44px;max-width:210px">`:''}</div><div style="border-top:1.5px solid ${a};padding-top:4px">${x[0]}</div></div>`).join('')}</div></div>`;
   return{ls:true,toString:()=>h}})}
-async function pfBuild(list,ex){let all=[];for(const cn of list){try{await mkLoad(cn)}catch(e){}all=all.concat(pfPages(cn,ex))}return all}
+async function pfBuild(list,ex){let all=[];for(const cn of list){try{await mkLoad(cn)}catch(e){}all=all.concat(pfPagesP(cn,ex))}return all}
 const PFV={ex:'hy',sel:'*'};
 // ===== v398: Assessment Register (Quarterly + Half Yearly + Annual, landscape A4, 3 formats) =====
 const ARG={sel:'',dt:'',q:'',hy:'',m:2.5,a4:false,w:33,h:21.5};try{ARG.dt=localStorage.getItem('ris_ardt')||'';ARG.q=localStorage.getItem('ris_arq')||'';ARG.hy=localStorage.getItem('ris_arhy')||'';const mm=parseFloat(localStorage.getItem('ris_arm'));if(mm>=0.5&&mm<=6)ARG.m=mm;ARG.a4=localStorage.getItem('ris_ara4')==='1';const z=JSON.parse(localStorage.getItem('ris_arsz')||'null');if(z&&z.w>10&&z.h>10){ARG.w=z.w;ARG.h=z.h}}catch(e){}
@@ -7398,7 +7398,7 @@ ${(()=>{const q=(L,tt)=>{let fa=0,ma=0,bo=0,on=0,no=0;const A=[[],[],[],[],[],[]
 <div class="box">${shown.length?shown.map(phRow).join(''):'<p class="muted">Nothing to show.</p>'}</div>`;
  phRestore(cap);
  const bar=()=>{const n=new Set([...Object.keys(PH.edits),...PH.dirty]).size;$('#ph_bar').innerHTML=n?`<div class="row" style="margin-top:8px"><button class="btn grow" id="ph_s">Save ${n} change(s)</button><button class="btn sec" id="ph_x">Cancel changes</button></div>`:'';
-  if($('#ph_s'))$('#ph_s').onclick=savePhones;if($('#ph_x'))$('#ph_x').onclick=()=>{PH.edits={};PH.dirty=new Set();PH.open=new Set();viewPhones()}};bar();PH_BAR=bar;phWire(v);
+  if($('#ph_s'))$('#ph_s').onclick=savePhones;if($('#ph_x'))$('#ph_x').onclick=()=>{PH.edits={};PH.dirty=new Set();PH.open=new Set();viewPhones()}};bar();PH_BAR=bar;phWire2(v);
  $('#ph_c').onchange=e=>{if((Object.keys(PH.edits).length||PH.dirty.size)&&!confirm('Unsaved numbers will be lost. Continue?')){e.target.value=PH.cls;return}PH.cls=e.target.value;PH.edits={};PH.dirty=new Set();PH.open=new Set();viewPhones()};
  const keep=fn=>{const y=window.scrollY;fn();window.scrollTo(0,y)};
  $('#ph_fill').onclick=phoneMatch;
@@ -7479,7 +7479,7 @@ let PH_BAR=()=>{},PH_ON=false;
 function phCapture(){const o={};document.querySelectorAll('#view [data-phr]').forEach(r=>{const id=r.dataset.phr;if(!PH.dirty.has(id))return;const g=q=>{const e=r.querySelector(q);return e?e.value:undefined};o[id]={f:g('[data-ph="f"]'),m:g('[data-ph="m"]'),v:g('#pv_'+id),x:[...r.querySelectorAll('.xnr')].map(x=>({i:x.dataset.xi,l:x.querySelector('.xl').value,n:x.querySelector('.xv').value}))}});return o}
 function phRestore(cap){Object.keys(cap).forEach(id=>{const r=document.querySelector('#view [data-phr="'+id+'"]');if(!r)return;const c=cap[id],set=(q,v)=>{const e=r.querySelector(q);if(e&&v!==undefined)e.value=v};set('[data-ph="f"]',c.f);set('[data-ph="m"]',c.m);set('#pv_'+id,c.v);
   c.x.forEach(x=>{let e=r.querySelector('.xnr[data-xi="'+x.i+'"]');if(!e&&x.i==='n'){r.querySelector('.xlist').insertAdjacentHTML('beforeend',phXRow({},'n'));const all=r.querySelectorAll('.xnr[data-xi="n"]');e=all[all.length-1]}if(e){e.querySelector('.xl').value=x.l;e.querySelector('.xv').value=x.n}})})}
-function phWire(v){
+function phWire2(v){
  const dirtyMark=el=>{const r=el.closest('[data-phr]');if(!r)return;PH.dirty.add(r.dataset.phr);r.style.borderLeft='4px solid var(--warn)';if(!r.querySelector('.phu')){const n=r.querySelector('.nm');if(n)n.insertAdjacentHTML('beforeend',' <span class="pill y phu">● unsaved</span>')}PH_BAR()};
  if(!v._phw){v._phw=1;v.addEventListener('input',e=>{if(PH_ON&&e.target.matches('[data-phr] input'))dirtyMark(e.target)});v.addEventListener('click',e=>{if(!PH_ON)return;const x=e.target.closest('[data-pxdel]');if(x){x.closest('.xnr').remove();return}const b=e.target.closest('[data-p1]');if(b&&b.closest('.xnr[data-xi="n"]')){phCommit(b.closest('[data-phr]').dataset.phr,{one:'x',xi:'n'})}})}
  v.querySelectorAll('[data-p1]').forEach(b=>{if(!b.closest('.xnr[data-xi="n"]'))b.onclick=()=>phCommit(b.closest('[data-phr]').dataset.phr,{one:b.dataset.p1,xi:b.dataset.xi})});
@@ -9772,15 +9772,15 @@ ${PTS.sub==='pend'&&P.length?`<div class="box"><div class="row" style="flex-wrap
 
 // ================= v304: Portal detail / spelling corrections (admin -> accountant -> admin approval) =================
 const pfOf=id=>{const x=S.pwrm&&S.pwrm['pc_'+id];return x&&x.kind==='fix'?x:null};
-function pfList(){return Object.values(S.pwrm||{}).filter(x=>x&&x.kind==='fix')}
-function pfCount(){try{const L=pfList();return isAdmin()?L.filter(x=>x.status==='fixed').length:L.filter(x=>x.status==='pending').length}catch(e){return 0}}
+function pfxList(){return Object.values(S.pwrm||{}).filter(x=>x&&x.kind==='fix')}
+function pfCount(){try{const L=pfxList();return isAdmin()?L.filter(x=>x.status==='fixed').length:L.filter(x=>x.status==='pending').length}catch(e){return 0}}
 async function pfAdd(s,note){busy('Saving…');try{const doc={kind:'fix',sid:s.id,name:s.name,cls:s.cls,father:s.father||'',sr:s.sr||'',note,status:'pending',by:S.me.id,byName:S.me.name||'',at:Date.now()};await enqueue(()=>S.db.doc('pwrm/pc_'+s.id).set(doc));S.pwrm['pc_'+s.id]=doc;unbusy();toast('Sent to the accountant ✔',3500)}catch(e){unbusy();toast('Not saved: '+errMsg(e),8000)}}
 function pfDlg(s){const cur=pfOf(s.id);const d=$('#dlg');d.hidden=false;if(cur){d.innerHTML=`<div><b>${esc(tc(s.name))}</b><p class="small" style="margin:6px 0">Already in the correction list — status: <b>${cur.status==='pending'?'accountant to correct':cur.status==='fixed'?'waiting for admin approval':'approved'}</b><br>Problem noted: ${esc(cur.note||'')}</p><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn sec" id="pw_x">Close</button><button class="btn" id="pw_o">Open correction list</button></div></div>`;$('#pw_x').onclick=unbusy;$('#pw_o').onclick=()=>{unbusy();go('pfix','students')};return}
  d.innerHTML=`<div><b>Wrong spelling / details — ${esc(tc(s.name))}</b><p class="small muted" style="margin:4px 0">Write what is wrong. It goes to the accountant to correct, then to the admin to approve, and only then the child is added on the portal.</p><textarea id="pw_n" rows="3" style="width:100%" placeholder="e.g. Name should be Tanishk (not Tanisk); father: Ramesh Lal"></textarea><div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sec" id="pw_x">Cancel</button><button class="btn" id="pw_s">Send to accountant</button></div></div>`;$('#pw_x').onclick=unbusy;
  $('#pw_s').onclick=()=>{const n=($('#pw_n').value||'').trim();if(!n)return toast('Write what is wrong.',3500);unbusy();pfAdd(s,n)}}
 const PFS={sub:'pend'};
 function viewPtFix(){const v=$('#view');if(!(isAdmin()||isAcct())){v.innerHTML='<p class="muted">Only the admin and the accountant can open this.</p>';return}
- const A=pfList().sort((a,b)=>cmpClass(a.cls,b.cls)||String(a.name).localeCompare(b.name)),g=k=>A.filter(x=>x.status===k),P=g('pending'),F=g('fixed'),D=g('approved').sort((a,b)=>(b.apprAt||0)-(a.apprAt||0));
+ const A=pfxList().sort((a,b)=>cmpClass(a.cls,b.cls)||String(a.name).localeCompare(b.name)),g=k=>A.filter(x=>x.status===k),P=g('pending'),F=g('fixed'),D=g('approved').sort((a,b)=>(b.apprAt||0)-(a.apprAt||0));
  const L=PFS.sub==='fixed'?F:PFS.sub==='done'?D:P,adm=isAdmin();const dt=t=>t?new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'';
  v.innerHTML=`<h2>Portal corrections</h2><p class="muted small">Anyone (admin / accountant) marks a wrong spelling or detail from the child's ⋮ menu → the accountant writes the correct name / father here → the admin approves (the correction is applied to the child) → then add the child on the portal.</p>
 <div class="seg"><button data-s="pend" class="${PFS.sub==='pend'?'on':''}">To correct (${P.length})</button><button data-s="fixed" class="${PFS.sub==='fixed'?'on':''}">Waiting approval (${F.length})</button><button data-s="done" class="${PFS.sub==='done'?'on':''}">Approved (${D.length})</button></div>
@@ -9871,7 +9871,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v418';
+const APP_BUILD='due-v419';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
