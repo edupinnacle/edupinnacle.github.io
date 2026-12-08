@@ -1646,7 +1646,7 @@ const mkPm=(cn,C)=>(C.pm||{})[mkCk(cn)]||null;
 const mkPre=cn=>['nursery','jrkg','srkg'].includes(mkCk(cn));
 const MK_KGG=[{min:91,v:'A'},{min:81,v:'B'},{min:71,v:'C'},{min:61,v:'D'},{min:51,v:'E'},{min:0,v:'F'}];
 function mkSubjOf(cn,C,G){const p=mkPm(cn,C);return p&&p.subj&&p.subj.length?p.subj:G.subj}
-function mkMx(cn,sn,e,C){const p=mkPm(cn,C),k=p&&p.mx&&p.mx[mkKey(sn)],x=k&&k[e];if(x&&(+x.w||0)+(+x.o||0)>0)return{w:+x.w||0,o:+x.o||0};return null}
+function mkMx(cn,sn,e,C){const p=mkPm(cn,C),k=p&&p.mx&&p.mx[mkKey(sn)],x=k&&k[e];if(x&&(+x.w||0)+(+x.o||0)>0)return{w:+x.w||0,o:+x.o||0};{const mm=/^\s*(?:class\s*)?(\d+)/i.exec(String(cn));if(mm&&(+mm[1]===9||+mm[1]===10))return{w:70,o:0}}return null}
 const MKT_CL=[['nursery','Nursery'],['jrkg','Jr. KG'],['srkg','Sr. KG']].concat([1,2,3,4,5,6,7,8,9,10].map(n=>[String(n),'Class '+n]));
 function mkTRows(k,C){const p=(C.pm||{})[k];if(p&&p.subj&&p.subj.length)return p.subj.map(n=>({n,mx:JSON.parse(JSON.stringify((p.mx||{})[mkKey(n)]||{}))}));
  const n=parseInt(k,10);let g='';if(isFinite(n)){if(C.c14.cl.includes(n))g='c14';else if(C.c67.cl.includes(n))g='c67'}
@@ -3611,7 +3611,7 @@ const emTtCanon=x=>{const k=String(x||'').toLowerCase().replace(/[^a-z]/g,'');co
 function emTtSubs(n){try{const w=ttData();const T=(w.list||[]).find(x=>x.id===w.act)||w.list[0];if(!T)return[];const seen=[];(T.rows||[]).forEach(r=>{const lab=String(r.c||'').toLowerCase().replace(/[^a-z0-9]/g,'');let rn=0;if(/^nursery/.test(lab))rn=11;else if(/^jrkg/.test(lab))rn=12;else if(/^srkg/.test(lab))rn=13;else{const m=lab.match(/^(\d{1,2})/);if(m)rn=+m[1]}if(rn!==n)return;(r.p||[]).forEach(c=>{const raw=String((c&&c.s)||'').trim();if(!raw)return;let nm=n>=11?(emTtCanon(raw)||raw.replace(/\./g,'').replace(/\s+/g,' ')):emTtCanon(raw);if(!nm||/^(games?|pt|sports?|assembly|lunch|free|library|activity|vacant)$/i.test(nm))return;if(!seen.includes(nm))seen.push(nm)})});const ord=['English','Hindi','Mathematics','EVS','Science','Social Science','Sanskrit'];return seen.sort((a,b)=>{const x=ord.indexOf(a),y=ord.indexOf(b);return(x<0?99:x)-(y<0?99:y)||0})}catch(e){return[]}}
 const emSK=s=>String(s).replace(/\W+/g,'_');
 const emKey=(e,cn,sb)=>e+'_'+mkSes().replace(/\W+/g,'')+'_'+String(cn).replace(/\W+/g,'_')+'_'+emSK(sb);
-const emSubs=cn=>{const n=emNum(cn),a=((EM.cfg||{}).subs||{})[n];if(Array.isArray(a)&&a.length)return a;const t=emTtSubs(n);if(t.length)return t;return n>=11?['English','Hindi','Mathematics']:n&&n<=5?EM_SUBS_LOW:EM_SUBS};
+const emSubs=cn=>{const n=emNum(cn),a=((EM.cfg||{}).subs||{})[n];if(Array.isArray(a)&&a.length)return a;const t=emTtSubs(n);if(n>=6&&n<=10){try{const C=mkCfg(),g=mkGrp(cn,C);if(g){const L=mkSubjOf(cn,C,C[g]).slice(),nz=x=>String(x).toLowerCase().replace(/\W/g,'').replace(/^maths$/,'mathematics').replace(/^socialstudies$/,'socialscience');t.forEach(x=>{if(!L.some(y=>nz(y)===nz(x)))L.push(x)});if(L.length)return L}}catch(e){}}if(t.length)return t;return n>=11?['English','Hindi','Mathematics']:n&&n<=5?EM_SUBS_LOW:EM_SUBS};
 const EM_MXK={quarterly:{w:40,o:30},half:{w:70,o:30},yearly:{w:100,o:30}};
 const emMx=(e,cn,sb)=>{const m=((EM.cfg||{}).mx||{})[e+'_'+emNum(cn)+'_'+emSK(sb)];if(m&&isFinite(m.w)&&isFinite(m.o))return{w:+m.w,o:+m.o};try{const C0=mkCfg(),E0={quarterly:'Q',half:'H',yearly:'A'}[e],n0=emNum(cn),x=mkMx(cn,sb,E0,C0)||mkMx(n0>=11?['Nursery','Jr. KG','Sr. KG'][n0-11]:String(n0),sb,E0,C0);if(x)return x}catch(_){}return emNum(cn)>=11||emNum(cn)===5?EM_MXK[e]:EM_MX[e]};
 const emInc=()=>!!S.me&&exOk();
@@ -10743,7 +10743,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v493';
+const APP_BUILD='due-v495';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
