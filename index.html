@@ -7371,8 +7371,9 @@ async function msFillUI(v){const C=mkCfg();const cl=mkClassList(C);const box=doc
  const ld=async()=>{const cn=$('#mf_c').value;const sl=$('#mf_s');if(!cn){sl.innerHTML='<option value="">—</option>';return}sl.innerHTML='<option value="">Loading…</option>';try{await mkLoad(cn)}catch(e){}sl.innerHTML=mkPsp(cn).map(s=>`<option value="${esc(s.id)}">${esc(s.roll||'')}. ${esc(s.name)}</option>`).join('')||'<option value="">No child</option>'};
  $('#mf_c').onchange=ld;await ld();
  const page=(st,rk)=>{const C2=mkCfg();return msHTML(msKind(st.cls),MSV.ex,msData(st,MSV.ex,C2,rk))};
- $('#mf_p').onclick=()=>{const cn=$('#mf_c').value,id=$('#mf_s').value,st=mkPsp(cn).find(s=>s.id===id);if(!st)return toast('Choose a child.');const C2=mkCfg(),rk=msRanks(cn,MS_E2[MSV.ex],C2),h=msHTML(msKind(st.cls),MSV.ex,msData(st,MSV.ex,C2,rk));srPreview(h,'Marks Slip — '+st.name,[['Download PDF',()=>srPdf(h,'MarksSlip_'+String(st.name).replace(/\W+/g,'_')+'.pdf')]],()=>closeSheet())};
- $('#mf_a').onclick=()=>{const cn=$('#mf_c').value,L=mkPsp(cn);if(!L.length)return toast('No child in this class.');const C2=mkCfg(),rk=msRanks(cn,MS_E2[MSV.ex],C2);pdfPages(L.map(st=>msHTML(msKind(st.cls),MSV.ex,msData(st,MSV.ex,C2,rk))),'MarksSlips_'+String(cn).replace(/\W+/g,'')+'_'+MSV.ex+'.pdf')};msPrnUI(v)}
+ const newLay=()=>{const d=$('#mp_dg'),n=$('#mp_n'),o=$('#mp_or');if(!d||!n||!o)return null;const k=d.value==='k';if(!k&&n.value==='1')return null;return k?(n.value==='6'?(o.value==='l'?'k6l':'k6'):(o.value==='l'?'kl':'k')):+n.value};
+ $('#mf_p').onclick=async()=>{const cn=$('#mf_c').value,id=$('#mf_s').value,st=mkPsp(cn).find(s=>s.id===id);if(!st)return toast('Choose a child.');const nl=newLay();if(nl!==null){busy('Preparing…');try{const L=(await mspItems(cn,false)).filter(x=>x.st.id===id);unbusy();return mspShow('Marks Slip · '+st.name,L,nl,true,'')}catch(e){unbusy();return toast(errMsg(e),6000)}}const C2=mkCfg(),rk=msRanks(cn,MS_E2[MSV.ex],C2),h=msHTML(msKind(st.cls),MSV.ex,msData(st,MSV.ex,C2,rk));srPreview(h,'Marks Slip — '+st.name,[['Download PDF',()=>srPdf(h,'MarksSlip_'+String(st.name).replace(/\W+/g,'_')+'.pdf')]],()=>closeSheet())};
+ $('#mf_a').onclick=()=>{const nl=newLay();if(nl!==null&&$('#mp_c'))return $('#mp_c').click();const cn=$('#mf_c').value,L=mkPsp(cn);if(!L.length)return toast('No child in this class.');const C2=mkCfg(),rk=msRanks(cn,MS_E2[MSV.ex],C2);pdfPages(L.map(st=>msHTML(msKind(st.cls),MSV.ex,msData(st,MSV.ex,C2,rk))),'MarksSlips_'+String(cn).replace(/\W+/g,'')+'_'+MSV.ex+'.pdf')};msPrnUI(v)}
 
 // ---- Marks Slip printing: class-wise / one child / all classes, 1 or 4 per A4, demo, Printed marks (meta/mslprn)
 const MSP={d:null};
@@ -10735,7 +10736,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v488';
+const APP_BUILD='due-v489';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
