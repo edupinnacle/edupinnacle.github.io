@@ -983,12 +983,12 @@ const NAVMODE=()=>{try{return localStorage.getItem('ris_nav')==='old'?'old':'new
 const SPT=['home','grp','fav','menu'];
 const NG=[
 ['rte','🎒','RTE','RTE आरटीई — Jan Aadhaar, verification, books, forms, fee table',['jan','aadh','nfr','rtew','rtbk','nrtw','rtfee','rtdep','rtrep','rtpm']],
-['acad','🎓','Students & Academics','Students, classes, roll, teachers',['students','alv','srreg','pspl','jan','aadh','nfr','secsum','pocc','classes','natd','dacc','dent','prof','ldiag','ptrial','pset','gwk','xwk','xreg','rsh','rsl','myc','phones','clist','rolls','rned','rtew','rtbk','nrtw','fdmsg','spid','clsec','divide','provs','attd','abf','gender','gall','cnts','dups','susp','sibmgr','bpaste','rollfmt','alumni','chk','pwrm','padd','pfix','aplt','rank','scc','scn','rqa','rqt','exm','exe','exrq']],
+['acad','🎓','Students & Academics','Students, classes, roll, teachers',['students','alv','srreg','pspl','jan','aadh','nfr','secsum','pocc','classes','natd','dacc','dent','prof','ldiag','ptrial','pset','gwk','xwk','xreg','rsh','rsl','myc','phones','clist','rolls','rned','rtew','rtbk','nrtw','fdmsg','spid','clsec','divide','provs','attd','abf','gender','gall','cnts','dups','susp','sibmgr','bpaste','rollfmt','alumni','chk','pwrm','padd','pfix','aplt','rank','scc','scn','rqa','rqt','exm','exrq']],
 ['rc9','📘','REPORT CARD — Grade 9','A4 landscape, one card per child',['rc9']],
 ['fbf','📝','PARENTS FEEDBACK FORM','A4 portrait, 2 pages per child, tick boxes',['fbf']],
 ['prf','📈','PERFORMANCE REPORT','Teacher, class, subject, school wise — weak below 60%',['prf']],
 ['rsh','🏆','RESULT SHEET (Parents)','Half-Yearly result proforma — one line per child, W/O/T, total, %, rank',['rsh']],
-['exam','📝','Exams & Marks','Admit cards, marks slips',['rsh','prf','rc9','fbf','admit','mdue','sgn','syl','xrank','rkent','rank','imp26','marks','mslip','perf','bexam','msd','hw']],
+['exam','📝','Exams & Marks','Admit cards, marks slips',['rsh','prf','rc9','fbf','admit','mdue','exe','sgn','syl','xrank','rkent','rank','imp26','marks','mslip','perf','bexam','msd','hw']],
 ['fees','💰','Fees & Accounts','Fees, certificates, stock, bank accounts',['fdep','fup','fdst','fcr','fnot','fslip','ltr','ptml','nbk','slfc','fdmsg','certs','feesys','recov','stock','bank','nrfee','nrdep','dur']],
 ['comm','💬','Parents & Messages','Bank details, parent messages',['soc','ptmf','pcm','pshare','ntc','wg','pmlib','ptrial','pset','bank','vox']],
 ['trans','🚌','Transport','Routes, stops, buses, drivers',['fuel','rboard','tlist','tkadd','tkdone','brs','crt','vcl','village','vwise','routes','bus','busrep','trans','sec2','rtmaster','bexam','duty','vreq']],
@@ -11193,7 +11193,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v545';
+const APP_BUILD='due-v546';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
