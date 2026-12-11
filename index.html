@@ -9,6 +9,7 @@
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:Hind,"Noto Sans Devanagari","Mangal",system-ui,sans-serif;font-size:15px;line-height:1.45;padding-inline:16px;padding-block:0 40px;max-width:760px;margin-inline:auto}
 button,input,select,textarea{font:inherit;color:inherit}
+body[data-role] .top{border-top:7px solid var(--rc)}.rtag{flex:0 0 auto;background:var(--rc);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:12px;letter-spacing:.2px;white-space:nowrap}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;gap:10px;padding-block:10px;border-bottom:1px solid var(--line)}
 .top .lg{background:#fff;border-radius:8px;padding:3px 6px;display:flex;flex:0 0 auto;border:1px solid var(--line)}
 .top .lg img{height:30px;width:auto;display:block}
@@ -877,7 +878,7 @@ function viewForgot(){const v=$('#view');
 function enterApp(){S.hold=false;L.mode='login';S.tab=NAVMODE()==='new'?'home':tabsFor()[0][0];S.grp=null;subAll();S.ready=true;renderAll(true);renderBars();setTimeout(()=>verPoll(true),1500);try{trEnsure()}catch(e){}}
 function topLogout(){if(isAdmin()&&allStudents().length){choose('Would you like to back up your data before logging out?',[{t:'Back up and log out',f:async()=>{await doBackup(false);doLogout()}},{t:'Without backup',c:'sec',f:doLogout},{t:'Cancel',c:'sec'}])}else doLogout()}
 function doLogout(){try{if(FB)FB.auth.signOut()}catch(e){}S.isOwner=false;clearData();S.me=null;L.cat='';L.sid='';L.mode='login';S.ready=false;S.hold=false;renderAll(true);renderBars()}
-function renderTop(){const t=$('#topBtns');if(!t)return;document.body.classList.remove('lgp');if(!S.me){t.innerHTML='';return}
+function renderTop(){const t=$('#topBtns');if(!t)return;roleChrome();document.body.classList.remove('lgp');if(!S.me){t.innerHTML='';return}
  t.innerHTML=`<span class="chip ok" id="tbSess" title="Session — tap" style="display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:3px 10px;cursor:pointer"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.me.name)} · ${esc(catLabel(S.me.cat))}</span><b style="font-size:12px;white-space:nowrap">📅 ${esc((S.settings&&S.settings.session)||'')}</b></span><button id="tbSrch" title="Search">🔍</button>${isAdmin()?'<button id="tbSet" title="Settings">⚙</button>':''}<button id="tbPw" title="Change password">🔑</button><button id="tbUp" title="${verNew()?'New version '+esc(VER.newest)+' — tap to update':'Get the latest app version'}" style="${verNew()?'background:#f59e0b;color:#000;font-weight:700;':''}display:flex;flex-direction:column;align-items:center;line-height:1.1;padding-top:3px;padding-bottom:3px"><span>⬆<span class="lbl"> Update</span></span><small style="font-size:10px;font-weight:600;opacity:.85;margin-top:5px">v${esc(APP_BUILD.replace(/^due-v?/,''))}</small></button><button id="tbOut" title="Log out">⎋<span class="lbl"> Log out</span></button>`;
  $('#tbSess').onclick=sessDialog;$('#tbSrch').onclick=globalSearch;$('#tbPw').onclick=()=>viewChangePw(false);if($('#tbSet'))$('#tbSet').onclick=()=>{S.hold=false;S.tab='settings';renderAll(true)};$('#tbOut').onclick=topLogout;if($('#tbUp'))$('#tbUp').onclick=verDoUpdate}
 
@@ -7143,7 +7144,14 @@ function showTabs(){const n=$('#bnav'),sb=$('#subtabs');$('#tabs').hidden=true;n
  if(g.leaves.length<2){sb.hidden=true}else{sb.hidden=false;sb.innerHTML=g.leaves.map(l=>`<button data-l="${l.id}" class="${S.tab===l.id?'on':''}">${l.nm}${bd(l.n)}</button>`).join('');
   sb.querySelectorAll('button[data-l]').forEach(b=>b.onclick=()=>go(b.dataset.l,g.k))}
  updBack()}
-function updBack(){erpApply();const b=$('#tbBack');if(!b)return;const show=!!(S.me&&S.ready&&!S.hold&&((S.stack&&S.stack.length)||!$('#sheet').hidden||!$('#dlg').hidden));b.hidden=!show}
+const ROLE_C={admin:['#5b2a86','Admin'],teacher:['#1565c0','Class Teacher'],acct:['#2e7d32','Accountant'],oth:['#ef6c00','Staff']};
+function roleChrome(){try{const m=document.querySelector('meta[name=theme-color]');const top=document.querySelector('.top');let k='';
+ if(S.me&&S.ready){k=isAdmin()?'admin':S.me.cat==='acct'?'acct':(S.me.cat==='teacher'||(S.me.classes||[]).length>0)?'teacher':'oth'}
+ if(!k){document.body.removeAttribute('data-role');document.body.style.removeProperty('--rc');const t=$('#roleTag');if(t)t.remove();if(m)m.content='#3c4a63';return}
+ const [c,l]=ROLE_C[k];document.body.dataset.role=k;document.body.style.setProperty('--rc',c);if(m)m.content=c;
+ let t=$('#roleTag');if(!t&&top){t=document.createElement('span');t.id='roleTag';t.className='rtag';const tb=$('#topBtns');top.insertBefore(t,tb)}
+ if(t&&t.textContent!==l)t.textContent=l}catch(e){}}
+function updBack(){roleChrome();erpApply();const b=$('#tbBack');if(!b)return;const show=!!(S.me&&S.ready&&!S.hold&&((S.stack&&S.stack.length)||!$('#sheet').hidden||!$('#dlg').hidden));b.hidden=!show}
 let rt=null;function refresh(){clearTimeout(rt);rt=setTimeout(()=>{try{xqEnsure();trEnsure();bkEnsure();ntEnsure();rgEnsure();wgEnsure()}catch(e){}DP.dirty=true;renderAll(false)},80)}
 const typing=()=>/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&$('#view').contains(document.activeElement);
 function renderAll(force){renderTop();
@@ -11279,7 +11287,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v550';
+const APP_BUILD='due-v551';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
