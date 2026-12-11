@@ -7955,12 +7955,13 @@ function arWire(){if(!$('#ar_go'))return;$('#ar_c').onchange=e=>{ARG.sel=e.targe
 
 
 // ===== v561: School list (Sr. No., SR No., Student name, Father name, Class) — PDF + Excel =====
-const SLV={scope:'all',sel:'*',ord:'az',num:'restart'};
+const SLV={scope:'all',sel:'*',ord:'sr',num:'restart'};
+const slSr=x=>{const m=String((x&&x.sr)||'').match(/\d+/);return m?parseInt(m[0],10):Infinity};
 const slBase=n=>String(n).split(' - ')[0];
 const slGradeTxt=b=>/^\d/.test(b)?'Grade '+b:b;
 function slGroups(){const L=allStudents().filter(s=>!s.tmp||true);const rk=x=>parseInt(x.roll,10)||99999;
  const cmpN=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'en',{sensitivity:'base'});
- const srt=a=>a.sort(SLV.ord==='az'?(x,y)=>cmpN(x,y)||cmpClass(x.cls,y.cls):(x,y)=>cmpClass(x.cls,y.cls)||rk(x)-rk(y)||cmpN(x,y));
+ const srt=a=>a.sort(SLV.ord==='sr'?(x,y)=>(slSr(x)===slSr(y)?0:slSr(x)<slSr(y)?-1:1)||cmpN(x,y):SLV.ord==='az'?(x,y)=>cmpN(x,y)||cmpClass(x.cls,y.cls):(x,y)=>cmpClass(x.cls,y.cls)||rk(x)-rk(y)||cmpN(x,y));
  let G=[];
  if(SLV.scope==='all')G=[{t:'Whole school',k:'School',L:srt(L.slice())}];
  else{const by={};L.forEach(s=>{const k=SLV.scope==='grade'?slBase(s.cls):s.cls;(by[k]=by[k]||[]).push(s)});
@@ -7976,9 +7977,9 @@ async function slPdf(G){await lib('jspdf');await lib('html2canvas');const per=30
  try{for(let p=0;p<pages.length;p++){busyP(`${p+1} / ${pages.length}`,p/pages.length);const q=pages[p];
   host.innerHTML=`<div style="padding:22px 28px;box-sizing:border-box;height:${Math.round(pxW*Hh/W)}px;position:relative"><div style="display:flex;align-items:center;gap:12px"><img src="${LOGO}" style="height:62px"><div style="flex:1;text-align:center"><div style="font-size:19px;font-weight:700;color:#1d3b6b">STUDENT LIST</div><div style="font-size:12.5px;color:#444;margin-top:2px">Session ${ses} · <b>${esc(q.g.t)}</b> · Total ${q.g.R.length}</div></div></div><table style="width:100%;border-collapse:collapse;margin-top:10px"><tr><th style="${th};width:52px">Sr. No.</th><th style="${th};width:78px">SR No.</th><th style="${th}">Student Name</th><th style="${th}">Father Name</th><th style="${th};width:74px">Class</th></tr>${q.ch.map(r=>`<tr><td style="${td};text-align:center">${r[0]}</td><td style="${td};text-align:center">${esc(r[1])}</td><td style="${td}">${esc(r[2])}</td><td style="${td}">${esc(r[3])}</td><td style="${td};text-align:center">${esc(r[4])}</td></tr>`).join('')}</table><div style="position:absolute;right:28px;bottom:14px;font-size:11px;color:#666">${esc(q.g.t)}${q.n>1?' · sheet '+(q.i+1)+' of '+q.n:''} · Page ${p+1} of ${pages.length} · ${esc(fmtDate(today()))}</div></div>`;
   const cv=await html2canvas(host,{scale:2,backgroundColor:'#fff',logging:false});if(p)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,W,W*cv.height/cv.width)}
-  const blob=pdf.output('blob');unbusy();await deliver('RIS_Student_List_'+(SLV.scope==='all'?'School':SLV.scope==='grade'?'GradeWise':'SectionWise')+'_'+(SLV.ord==='az'?'AZ':'Roll')+'.pdf',blob)}finally{host.remove()}}
+  const blob=pdf.output('blob');unbusy();await deliver('RIS_Student_List_'+(SLV.scope==='all'?'School':SLV.scope==='grade'?'GradeWise':'SectionWise')+'_'+(SLV.ord==='az'?'AZ':SLV.ord==='sr'?'SRNo':'Roll')+'.pdf',blob)}finally{host.remove()}}
 async function slXls(G){await lib('XLSX');const wb=XLSX.utils.book_new(),used=new Set();G.forEach(g=>{let n=String(g.k).replace(/[\\\/\?\*\[\]:]/g,'-').slice(0,28)||'List',m=n,i=2;while(used.has(m.toLowerCase()))m=n+'_'+(i++);used.add(m.toLowerCase());const ws=XLSX.utils.aoa_to_sheet([SL_H,...g.R]);ws['!cols']=[{wch:8},{wch:12},{wch:30},{wch:30},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,m)});
- await dl('RIS_Student_List_'+(SLV.scope==='all'?'School':SLV.scope==='grade'?'GradeWise':'SectionWise')+'_'+(SLV.ord==='az'?'AZ':'Roll')+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
+ await dl('RIS_Student_List_'+(SLV.scope==='all'?'School':SLV.scope==='grade'?'GradeWise':'SectionWise')+'_'+(SLV.ord==='az'?'AZ':SLV.ord==='sr'?'SRNo':'Roll')+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
 function viewSlist(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="muted">Only the admin can open the school list.</p>';return}
  const all=allStudents(),cls=[...new Set(all.map(s=>s.cls).filter(Boolean))].sort(cmpClass),bs=[...new Set(cls.map(slBase))];
  const opts=SLV.scope==='grade'?[['*','All grades']].concat(bs.map(b=>[b,slGradeTxt(b)])):SLV.scope==='sec'?[['*','All sections']].concat(cls.map(c=>[c,'Grade '+c])):[];
@@ -7987,7 +7988,7 @@ function viewSlist(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mu
  v.innerHTML=`<div class="box"><b>📋 School list — Sr. No., SR No., Student, Father, Class</b><p class="muted small" style="margin:4px 0">Made from the data already in the app (${all.length} children). Every list comes as PDF and Excel.</p>
 <label class="f">1. List for</label>${rd('scope','all','Whole school (one list)')}${rd('scope','grade','Grade-wise (each grade separate, sections together)')}${rd('scope','sec','Section-wise (each section separate)')}
 ${opts.length?`<label class="f">Which ${SLV.scope==='grade'?'grade':'section'}</label><select id="sl_sel">${opts.map(o=>`<option value="${esc(o[0])}" ${SLV.sel===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:''}
-<label class="f">2. Order of children</label>${rd('ord','roll','Class order (roll no.)')}${rd('ord','az','Alphabetical A–Z')}
+<label class="f">2. Order of children</label>${rd('ord','sr','SR No. series (Scholar Register, 1, 2, 3… ascending)')}${rd('ord','roll','Class order (roll no.)')}${rd('ord','az','Alphabetical A–Z')}
 ${SLV.scope==='all'?'':`<label class="f">3. Sr. No.</label>${rd('num','cont','Continuous 1, 2, 3… through the whole file')}${rd('num','restart','Restart from 1 in every grade / section')}`}
 <div class="row" style="margin-top:12px"><button class="btn grow" id="sl_p">PDF</button><button class="btn grow" id="sl_x" style="background:#2e7d32;border-color:#2e7d32;color:#fff">Excel</button></div></div>`;
  v.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{const n=r.name.slice(3);SLV[n]=r.value;if(n==='scope')SLV.sel='*';viewSlist()});
@@ -11368,7 +11369,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v561';
+const APP_BUILD='due-v562';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
