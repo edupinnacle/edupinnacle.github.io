@@ -2,9 +2,9 @@
 <title>Radiant ID Cards</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#f2f5fa;--surface:#fff;--surface2:#e9eef7;--ink:#13203a;--muted:#34415c;--line:#d5deec;--accent:#1b4f9c;--accent-ink:#fff;--ok:#1d7a4a;--warn:#a65b00;--bad:#b3261e;--shadow:0 1px 3px rgba(19,32,58,.12)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1420;--surface:#162033;--surface2:#1d2a42;--ink:#e8eefb;--muted:#c9d5ee;--line:#2a3a58;--accent:#7fb0ff;--accent-ink:#0d1420;--ok:#58d08e;--warn:#ffb454;--bad:#ff8a80;--shadow:none;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d1420;--surface:#162033;--surface2:#1d2a42;--ink:#e8eefb;--muted:#c9d5ee;--line:#2a3a58;--accent:#7fb0ff;--accent-ink:#0d1420;--ok:#58d08e;--warn:#ffb454;--bad:#ff8a80;--shadow:none;color-scheme:dark}
+:root{--tabbg:#d6e4fa;--tabln:#a9c2ea;--bg:#f2f5fa;--surface:#fff;--surface2:#e9eef7;--ink:#13203a;--muted:#34415c;--line:#d5deec;--accent:#1b4f9c;--accent-ink:#fff;--ok:#1d7a4a;--warn:#a65b00;--bad:#b3261e;--shadow:0 1px 3px rgba(19,32,58,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tabbg:#26395c;--tabln:#3d5686;--bg:#0d1420;--surface:#162033;--surface2:#1d2a42;--ink:#e8eefb;--muted:#c9d5ee;--line:#2a3a58;--accent:#7fb0ff;--accent-ink:#0d1420;--ok:#58d08e;--warn:#ffb454;--bad:#ff8a80;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--tabbg:#26395c;--tabln:#3d5686;--bg:#0d1420;--surface:#162033;--surface2:#1d2a42;--ink:#e8eefb;--muted:#c9d5ee;--line:#2a3a58;--accent:#7fb0ff;--accent-ink:#0d1420;--ok:#58d08e;--warn:#ffb454;--bad:#ff8a80;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:Hind,"Noto Sans Devanagari","Mangal",system-ui,sans-serif;font-size:15px;line-height:1.45;padding-inline:16px;padding-block:0 40px;max-width:760px;margin-inline:auto}
@@ -29,7 +29,7 @@ nav button{flex:1 0 auto;border:1px solid var(--line);background:var(--surface);
 #bnav button.on{color:var(--accent);background:var(--surface2)}
 #bnav .badge{position:absolute;top:0;right:8%;margin:0}
 #subtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 53px);background:var(--bg);z-index:19}
-#subtabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 13px;cursor:pointer;font-weight:600;font-size:14px}
+#subtabs button{flex:0 0 auto;border:1px solid var(--tabln);background:var(--tabbg);border-radius:99px;padding:6px 13px;cursor:pointer;font-weight:600;font-size:14px}
 #subtabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #subtabs .badge{margin-left:5px}
 .cw{padding:5px 10px;font-size:13px}
@@ -11688,7 +11688,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v606';
+const APP_BUILD='due-v607';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
