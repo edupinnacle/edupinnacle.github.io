@@ -7214,8 +7214,8 @@ function viewPtmFl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mu
 
 // ===== v644: PTM Room Directory (parents / teachers) + door stickers =====
 const PTRM_DEF=()=>({date:'2026-12-16',time:'9:00 AM – 1:00 PM',rows:[
-{n:'9',f:'F',g:'Grade 1 A & B',t:'Sarita Menaria + Sonal Gopawat'},{n:'10',f:'F',g:'Grade 2 A, B & C',t:'Mamta Menaria + Rekha Teli + Madhu Kakawat'},{n:'11',f:'F',g:'Grade 3 A, B & C',t:'Sheetal Purohit + Priyanka Suthar + Yatra Suthar'},{n:'12',f:'F',g:'Grade 5 A & B',t:'Rajeshwari Sarangdevot + Prakash'},{n:'13',f:'F',g:'Grade 6 A & B',t:'Sangeeta Kothari + Raksha Vairagi'},{n:'14',f:'F',g:'Grade 7 A & B',t:'Preeti Nagda + Vijendra Singh'},{n:'15',f:'F',g:'Grade 4 A & B',t:'Pooja Suthar + Khushi Vyas'},
-{n:'1',f:'G',g:'Grade 9',t:'Rajendra Menaria'},{n:'2',f:'G',g:'Jr. KG A & B',t:'Alka Kunwar + Laxmi Kunwar Sarangdevot + Mahima Purohit'},{n:'3',f:'G',g:'Nursery',t:'Ratan Vyas + Meena Lohar + Sanju Vyas'},{n:'4',f:'G',g:'Sr. KG A & B',t:'Ravina Kalawat + Hemlata Mali + Radha Bhimawat'},{n:'6',f:'G',g:'Grade 10 & Grade 8',t:'Manoj Joshi + Santoshi Menaria + Veena Jala'}]});
+{n:'9',f:'F',g:'Grade 1 A & B',t:'Sarita Menaria + Sonal Gopawat'},{n:'10',f:'F',g:'Grade 2 A, B & C',t:'Mamta Menaria + Rekha Teli + Madhu Kakawat'},{n:'11',f:'F',g:'Grade 3 A, B & C',t:'Sheetal Purohit + Priyanka Suthar + Yatra Suthar'},{n:'12',f:'F',g:'Grade 5 A & B',t:'Rajeshwari Sarangdevot + Prakash Meghwal'},{n:'13',f:'F',g:'Grade 6 A & B',t:'Sangeeta Kothari + Raksha Vairagi'},{n:'14',f:'F',g:'Grade 7 A & B',t:'Preeti Nagda + Vijendra Singh Rathore'},{n:'15',f:'F',g:'Grade 4 A & B',t:'Pooja Suthar + Khushi Vyas'},
+{n:'1',f:'G',g:'Grade 9',t:'Rajendra Menaria'},{n:'2',f:'G',g:'Jr. KG A & B',t:'Alka Kunwar + Laxmi Kunwar Sarangdevot + Mahima Purohit'},{n:'3',f:'G',g:'Nursery',t:'Ratan Vyas + Meena Lohar + Sanju Vyas'},{n:'4',f:'G',g:'Sr. KG A & B',t:'Ravina Kalawat + Hemlata Mali + Radha Bhimawat'},{n:'6',f:'G',g:'Grade 10 & Grade 8',t:'Manoj Joshi + Santoshi Menaria + Veena Jhala'}]});
 const PTRM=(()=>{let o=PTRM_DEF();try{const j=JSON.parse(localStorage.getItem('ris_ptrm')||'null');if(j&&Array.isArray(j.rows))o=Object.assign(o,j)}catch(e){}return o})();
 const ptrmSave=()=>{try{localStorage.setItem('ris_ptrm',JSON.stringify(PTRM))}catch(e){}};
 const ptrmCol=f=>f==='G'?{c:'#1e7d3f',bg:'#edf6f0',en:'GROUND FLOOR'}:{c:'#1d6fb8',bg:'#eaf3fc',en:'FIRST FLOOR'};
@@ -12016,7 +12016,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v644';
+const APP_BUILD='due-v645';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
