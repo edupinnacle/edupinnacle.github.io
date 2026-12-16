@@ -260,9 +260,9 @@ try {
         return {
           get: async function () { try { return snapDoc(await FS.getDoc(dref(p))); } catch (e) { throw wrapErr(e); } },
           getServer: async function () { try { return snapDoc(await FS.getDocFromServer(dref(p))); } catch (e) { throw wrapErr(e); } },
-          set: async function (d) { try { await ackW(FS.setDoc(dref(p), d)); } catch (e) { throw wrapErr(e); } },
-          update: async function (d) { try { await ackW(FS.updateDoc(dref(p), d)); } catch (e) { throw wrapErr(e); } },
-          delete: async function () { if (window.__delOk && !window.__delOk(p)) throw { message: 'Only the admin can delete or erase data.' }; try { await ackW(FS.deleteDoc(dref(p))); } catch (e) { throw wrapErr(e); } },
+          set: async function (d) { if (window.__roView) throw { message: 'View-only mode — nothing can be saved.' }; try { await ackW(FS.setDoc(dref(p), d)); } catch (e) { throw wrapErr(e); } },
+          update: async function (d) { if (window.__roView) throw { message: 'View-only mode — nothing can be saved.' }; try { await ackW(FS.updateDoc(dref(p), d)); } catch (e) { throw wrapErr(e); } },
+          delete: async function () { if (window.__roView) throw { message: 'View-only mode — nothing can be saved.' }; if (window.__delOk && !window.__delOk(p)) throw { message: 'Only the admin can delete or erase data.' }; try { await ackW(FS.deleteDoc(dref(p))); } catch (e) { throw wrapErr(e); } },
           onSnapshot: function (cb, eb) {
             return FS.onSnapshot(dref(p), function (s) { cb(snapDoc(s)); }, function (e) { if (eb) eb(wrapErr(e)); });
           }
@@ -300,9 +300,9 @@ try {
     };
     const au = {
       signIn: async function (e, p) { try { return await AU.signInWithEmailAndPassword(auth, e, p); } catch (x) { throw wrapErr(x); } },
-      signUp: async function (e, p) { try { return await AU.createUserWithEmailAndPassword(auth, e, p); } catch (x) { throw wrapErr(x); } },
+      signUp: async function (e, p) { if (window.__roView) throw { message: 'View-only mode.' }; try { return await AU.createUserWithEmailAndPassword(auth, e, p); } catch (x) { throw wrapErr(x); } },
       signOut: function () { return AU.signOut(auth); },
-      changePw: async function (p) { try { await AU.updatePassword(auth.currentUser, p); } catch (x) { throw wrapErr(x); } },
+      changePw: async function (p) { if (window.__roView) throw { message: 'View-only mode.' }; try { await AU.updatePassword(auth.currentUser, p); } catch (x) { throw wrapErr(x); } },
       reset: async function (e) { try { await AU.sendPasswordResetEmail(auth, e); } catch (x) { throw wrapErr(x); } },
       onChange: function (cb) { return AU.onAuthStateChanged(auth, cb); },
       /* create another person's login without signing the admin out (uses a second, temporary app) */
@@ -664,6 +664,7 @@ let chgT=null;
 function noteChange(){if(!S.isOwner)return;const b=S.meta.backup=S.meta.backup||{at:0,chg:0};b.chg=(b.chg||0)+1;renderBars();clearTimeout(chgT);
  chgT=setTimeout(()=>{const c=S.meta.backup||b;enqueue(()=>S.db.doc('meta/backup').set({at:c.at||0,chg:c.chg||0})).catch(()=>{})},2500)}
 function renderBars(){const el=$('#bars');if(!el)return;let h='';
+ if(S.tv)h+=`<div class="bar-yel" style="background:#6d28d9;color:#fff;border-color:#4c1d95"><span class="grow">👁 <b>Teacher view: ${esc(S.me.name)}</b> · view only — nothing will be saved</span><button class="btn sm" data-tvx="1">✕ Back to Admin</button></div>`;
  if(S.saveFail)h+='<div class="bar-red"><b>⛔ Data is not being saved!</b><span class="grow">The last change was not saved. Check the network or try later. Until it is fixed, please keep a backup.</span>'+(isAdmin()?'<button class="btn sm" data-bk="1">Take backup</button>':'')+'</div>';
  if(isAdmin()&&S.ready){const m=S.meta.backup||{},n=allStudents().length,old=!m.at||(Date.now()-m.at)/864e5>7;
   if(n&&((m.chg||0)>=3||old))h+=`<div class="bar-yel"><span class="grow">${m.at?`⚠ Since the last backup <b>${m.chg||0}</b> changes have been made${(Date.now()-m.at)/864e5>7?' (and more than 7 days have passed)':''}.`:'⚠ No backup has been taken yet.'} Take a backup.</span><button class="btn sm" data-bk="1">Take backup</button></div>`}
@@ -881,10 +882,24 @@ function viewForgot(){const v=$('#view');
 // ---- entering / leaving the app
 function enterApp(){S.hold=false;L.mode='login';S.tab=NAVMODE()==='new'?'home':tabsFor()[0][0];S.grp=null;subAll();S.ready=true;renderAll(true);renderBars();setTimeout(()=>verPoll(true),1500);try{trEnsure()}catch(e){}try{logHist('Login',{},'Signed in ('+(S.me&&S.me.cat||'')+')')}catch(e){}}
 function topLogout(){if(isAdmin()&&allStudents().length){choose('Would you like to back up your data before logging out?',[{t:'Back up and log out',f:async()=>{await doBackup(false);doLogout()}},{t:'Without backup',c:'sec',f:doLogout},{t:'Cancel',c:'sec'}])}else doLogout()}
-function doLogout(){try{if(FB)FB.auth.signOut()}catch(e){}S.isOwner=false;clearData();S.me=null;L.cat='';L.sid='';L.mode='login';S.ready=false;S.hold=false;renderAll(true);renderBars()}
+function doLogout(){try{if(FB)FB.auth.signOut()}catch(e){}S.tv=null;window.__roView=false;S.isOwner=false;clearData();S.me=null;L.cat='';L.sid='';L.mode='login';S.ready=false;S.hold=false;renderAll(true);renderBars()}
+
+// ===== Admin: Teacher view (view only) =====
+function tvPick(){if(!isAdmin()||S.tv)return;const d=$('#dlg');d.hidden=false;
+ const rows=Object.keys(S.staff||{}).filter(id=>id!=='admin'&&S.staff[id]&&S.staff[id].cat&&S.staff[id].cat!=='admin').map(id=>({id,d:S.staff[id]})).sort((a,b)=>String(a.d.name||'').localeCompare(String(b.d.name||'')));
+ const paint=q=>{q=(q||'').toLowerCase();const l=rows.filter(r=>!q||String(r.d.name||'').toLowerCase().includes(q)||catLabel(r.d.cat).toLowerCase().includes(q));
+  $('#tv_l').innerHTML=l.length?l.map(r=>`<button class="btn sec" data-tv="${esc(r.id)}" style="display:block;width:100%;text-align:left;margin:4px 0"><b>${esc(r.d.name||r.id)}</b><br><small>${esc(catLabel(r.d.cat))}${(r.d.classes||[]).length?' · '+esc((r.d.classes||[]).join(', ')):''}</small></button>`).join(''):'<p class="muted small">No staff found.</p>';
+  $('#tv_l').querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{d.hidden=true;tvStart(b.dataset.tv)})};
+ d.innerHTML=`<div><h3 style="margin:0 0 6px">👁 Teacher view</h3><p class="muted small" style="margin:0 0 8px">Choose a teacher. You will see the app exactly as that teacher sees it. Nothing can be saved in this mode.</p><input id="tv_q" placeholder="Search name…" style="width:100%;margin-bottom:6px"><div id="tv_l" style="max-height:50vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" id="tv_c">Cancel</button></div></div>`;
+ $('#tv_c').onclick=()=>{d.hidden=true};$('#tv_q').oninput=e=>paint(e.target.value);paint('')}
+function tvStart(id){const d=S.staff[id];if(!d)return;S.tv={me:S.me,tab:S.tab,grp:S.grp,own:S.isOwner};window.__roView=true;
+ S.me={id,mo:d.mo||[],mn:d.mn||[],name:d.name,cat:d.cat,classes:d.classes||[],temp:!!d.temp,mobile:d.mobile||'',adm2:false,email:String(d.email||'').toLowerCase()};S.isOwner=false;
+ try{S.tab=NAVMODE()==='new'?'home':tabsFor()[0][0]}catch(e){S.tab='home'}S.grp=null;renderAll(true);renderBars();toast('Teacher view: '+d.name,3000)}
+function tvStop(){if(!S.tv)return;const t=S.tv;S.me=t.me;S.isOwner=t.own;S.tv=null;window.__roView=false;S.tab=t.tab||'home';S.grp=t.grp||null;renderAll(true);renderBars();toast('Back to Admin',2500)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tvx]');if(b){e.preventDefault();tvStop()}},true);
 function renderTop(){const t=$('#topBtns');if(!t)return;roleChrome();document.body.classList.remove('lgp');if(!S.me){t.innerHTML='';return}
- t.innerHTML=`<span class="chip ok" id="tbSess" title="Session — tap" style="display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:3px 10px;cursor:pointer"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.me.name)} · ${esc(catLabel(S.me.cat))}</span><b style="font-size:12px;white-space:nowrap">📅 ${esc((S.settings&&S.settings.session)||'')}</b></span><button id="tbSrch" title="Search">🔍</button>${isAdmin()?'<button id="tbSet" title="Settings">⚙</button>':''}<button id="tbPw" title="Change password">🔑</button><button id="tbUp" title="${verNew()?'New version '+esc(VER.newest)+' — tap to update':'Get the latest app version'}" style="${verNew()?'background:#f59e0b;color:#000;font-weight:700;':''}display:flex;flex-direction:column;align-items:center;line-height:1.1;padding-top:3px;padding-bottom:3px"><span>⬆<span class="lbl"> Update</span></span><small style="font-size:10px;font-weight:600;opacity:.85;margin-top:5px">v${esc(APP_BUILD.replace(/^due-v?/,''))}</small></button><button id="tbOut" title="Log out">⎋<span class="lbl"> Log out</span></button>`;
- $('#tbSess').onclick=sessDialog;$('#tbSrch').onclick=globalSearch;$('#tbPw').onclick=()=>viewChangePw(false);if($('#tbSet'))$('#tbSet').onclick=()=>{S.hold=false;S.tab='settings';renderAll(true)};$('#tbOut').onclick=topLogout;if($('#tbUp'))$('#tbUp').onclick=verDoUpdate}
+ t.innerHTML=`<span class="chip ok" id="tbSess" title="Session — tap" style="display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:3px 10px;cursor:pointer"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.me.name)} · ${esc(catLabel(S.me.cat))}</span><b style="font-size:12px;white-space:nowrap">📅 ${esc((S.settings&&S.settings.session)||'')}</b></span><button id="tbSrch" title="Search">🔍</button>${isAdmin()&&!S.tv?'<button id="tbTv" title="Teacher view">👁</button>':''}${isAdmin()?'<button id="tbSet" title="Settings">⚙</button>':''}<button id="tbPw" title="Change password">🔑</button><button id="tbUp" title="${verNew()?'New version '+esc(VER.newest)+' — tap to update':'Get the latest app version'}" style="${verNew()?'background:#f59e0b;color:#000;font-weight:700;':''}display:flex;flex-direction:column;align-items:center;line-height:1.1;padding-top:3px;padding-bottom:3px"><span>⬆<span class="lbl"> Update</span></span><small style="font-size:10px;font-weight:600;opacity:.85;margin-top:5px">v${esc(APP_BUILD.replace(/^due-v?/,''))}</small></button><button id="tbOut" title="Log out">⎋<span class="lbl"> Log out</span></button>`;
+ if($('#tbTv'))$('#tbTv').onclick=tvPick;$('#tbSess').onclick=sessDialog;$('#tbSrch').onclick=globalSearch;$('#tbPw').onclick=()=>viewChangePw(false);if($('#tbSet'))$('#tbSet').onclick=()=>{S.hold=false;S.tab='settings';renderAll(true)};$('#tbOut').onclick=topLogout;if($('#tbUp'))$('#tbUp').onclick=verDoUpdate}
 
 // ================= Student data writes =================
 const STX=['oc','gender','cat2','mother','stopno','spec','sc','tmp','elder','pd','nobus','att','lm','mroute','mstop','np','rret','sret','gname','xn','r2on','depdiff','emg','rok','rdoc','rw1','rw2','rw3','rwx','rwl','ndq','ndc','fdue','fdt','rdt','rdn','rmsg','rskip','lpa','lpd','lpm','lps','nps','npd','fadv','fmx','rcn','rcd','bkok','bkd','bkn','bkdt','bkdn','pfo','pfd','pmo','pmd','pfi','pfs','pfn','pmi','pms','pmn','ptp','fph','fpl','fsp','fspn','jan','jrc','jrn','nw1','nw2','nw3','jup','jdt','jdn','aad','aak','aar','rid','rnb','rpy','nbk','npy','nnb','nop','rop'];
@@ -12202,7 +12217,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v652';
+const APP_BUILD='due-v653';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -13896,7 +13911,7 @@ async function removeDemo(){const ds=allStudents().filter(s=>/^DEMO-/.test(s.id)
 
 // ================= Boot =================
 let FB=null;
-function syncMe(){if(!S.me||!S.ready)return;const d=S.staff[S.me.id];
+function syncMe(){if(!S.me||!S.ready||S.tv)return;const d=S.staff[S.me.id];
  if(!d){if(S.me.adm2)return;if(S.staffSeen){toast('Your account has been removed.');doLogout()}return}S.staffSeen=true;S.me.name=d.name;S.me.cat=d.cat;S.me.classes=d.classes||[];S.me.mo=d.mo||[];S.me.mn=d.mn||[]}
 function viewSetupCfg(){const v=$('#view');
  v.innerHTML=`<div class="box" style="margin-top:14px"><h2>Connect to Firebase</h2><p class="muted small">This copy of the app does not have the Firebase settings yet. In Firebase: Project settings → Your apps → copy the <b>firebaseConfig</b> and paste it below.</p>
