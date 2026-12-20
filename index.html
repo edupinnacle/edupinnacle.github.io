@@ -1423,15 +1423,16 @@ function hmSearch(v,all,grpOf){const q=$('#hm_q'),out=$('#hm_r2'),bod=$('#hm_b')
  q.oninput=run;run()}
 // ===== v467: "Work given to me" box on the Home page (tasks + data entry) =====
 // v682: staff send their own mobile number and signature from Home; admin approves (collection sreq, id <staffId>__m / __s)
-const SP={who:'',m:null,s:null,mv:'',sv:'',edM:false,edS:false,L:null,u:[],img:null},SPNO=' data-hc="1" data-hc2="1" data-hc3="1"';
+const SP={who:'',m:null,s:null,mv:'',sv:'',edM:false,edS:false,L:null,u:[],img:null,ad:'',av:''},SPNO=' data-hc="1" data-hc2="1" data-hc3="1"';
 function spMe(){return !!(S.me&&S.me.id&&!isAdmin()&&!S.me.adm2&&!window.__roView)}
+function spTV(){return !!(window.__roView&&S.me&&S.me.id&&!isAdmin())}
 function spSt(){return (S.staff&&S.staff[S.me.id])||{mobile:S.me.mobile||'',cat:S.me.cat}}
 function spListen(){const who=(S.me&&S.me.id)||'';const key=who+(isAdmin()?'#a':'');if(SP.who===key)return;SP.u.forEach(f=>{try{f()}catch(e){}});SP.u=[];SP.who=key;SP.m=SP.s=null;SP.L=null;SP.img=null;SP.mv='';SP.sv='';SP.edM=SP.edS=false;if(!who)return;
  if(isAdmin()){SP.u.push(S.db.collection('sreq').onSnapshot(sn=>{const L=[];sn.docs.forEach(d=>L.push(Object.assign({id:d.id},d.data())));SP.L=L;if(S.tab==='home')refresh()},()=>{SP.L=[]}));return}
- if(!spMe())return;
+ if(!spMe()&&!spTV())return;
  ['m','s'].forEach(k=>SP.u.push(S.db.doc('sreq/'+who+'__'+k).onSnapshot(d=>{SP[k]=d.exists?d.data():{};if(S.tab==='home')refresh()},()=>{})));
  if(spSt().sg)ssgGet(who).then(x=>{SP.img=(x&&x.img)||null;if(S.tab==='home')refresh()}).catch(()=>{})}
-function spBox(){try{spListen()}catch(e){}if(isAdmin())return spAdmBox();if(!spMe())return '';
+function spBox(){try{spListen()}catch(e){}if(isAdmin())return spAdmBox();const tv=spTV();if(!spMe()&&!tv)return '';
  const me=spSt(),cur=mob10(me.mobile||''),m=SP.m||{},s=SP.s||{},W='color:#b45309;font-weight:700',G='color:#15803d;font-weight:700',R='color:#b91c1c;font-weight:700',Y='border:2px solid #d97706;background:#fffbeb';let h='';
  if(m.st==='pending')h+=`<div class="box"><b>📱 मेरा मोबाइल नंबर</b><p class="small"${SPNO} style="margin:6px 0 0">भेजा: <b>${esc(m.v)}</b><br><span style="${W}">⏳ Admin की मंज़ूरी बाकी</span></p></div>`;
  else if(cur.length!==10||SP.edM||m.st==='back')h+=`<div class="box" style="${Y}"><b>📱 मेरा मोबाइल नंबर</b><p class="small"${SPNO} style="margin:6px 0">${m.st==='back'?`<span style="${R}">✖ Admin ने लौटाया — सही नंबर दोबारा भेजें।</span>`:cur.length===10?'अभी का नंबर: <b>'+esc(cur)+'</b>। नया नंबर लिखें।':'स्कूल के रिकॉर्ड में आपका मोबाइल नंबर नहीं है। इसी नंबर से आगे लॉगिन होगा।'}</p><label class="f">अपना 10 अंकों का मोबाइल नंबर</label><input type="tel" id="sp_mv" inputmode="numeric" maxlength="16" value="${esc(SP.mv)}" placeholder="10 अंक"><div class="row" style="gap:8px;margin-top:8px">${SP.edM?'<button class="btn sec" id="sp_mx">Cancel</button>':''}<button class="btn grow" id="sp_ms">📤 Admin को भेजें</button></div></div>`;
@@ -1440,9 +1441,10 @@ function spBox(){try{spListen()}catch(e){}if(isAdmin())return spAdmBox();if(!spM
   if(s.st==='pending')h+=`<div class="box" style="padding:8px 12px"><b>✍ मेरा हस्ताक्षर</b> <span class="small" style="${W}">⏳ Admin की मंज़ूरी बाकी</span></div>`;
   else if(!me.sg||SP.edS||s.st==='back')h+=`<div class="box" style="${Y}"><b>✍ मेरा हस्ताक्षर</b><p class="small"${SPNO} style="margin:6px 0">${s.st==='back'?`<span style="${R}">✖ Admin ने लौटाया — नया हस्ताक्षर भेजें।</span><br>`:''}सफ़ेद कागज़ पर हस्ताक्षर करके फ़ोटो लें। ऐप कागज़ हटाकर सिर्फ़ स्याही रखेगा।</p><div style="height:52px;border:1px dashed #9aa;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center">${SP.sv?`<img src="${SP.sv}" style="max-height:48px;max-width:95%">`:'<span class="small muted">फ़ोटो नहीं चुनी</span>'}</div><input type="file" id="sp_sf" accept="image/*" hidden><div class="row" style="gap:8px;margin-top:8px">${SP.edS?'<button class="btn sec" id="sp_sx">Cancel</button>':''}<button class="btn sec grow" id="sp_sp">📷 फ़ोटो चुनें</button><button class="btn grow" id="sp_ss" ${SP.sv?'':'disabled'}>📤 Admin को भेजें</button></div></div>`;
   else h+=`<div class="box" style="padding:8px 12px"><div class="row" style="gap:8px;flex-wrap:nowrap"><b class="grow">✍ मेरा हस्ताक्षर ${SP.img?`<img src="${SP.img}" style="height:26px;vertical-align:middle;background:#fff">`:''} <span style="${G}">✔</span></b><a href="#" id="sp_se" class="small">बदलें</a></div></div>`}
+ if(tv&&h)h=h.replace(/ id="sp_[a-z]+"/g,'').replace(/<input /g,'<input disabled ').replace(/<button /g,'<button disabled ').replace(/<a href="#"[^>]*>बदलें<\/a>/g,'')+`<p class="small" style="margin:-4px 0 8px;color:#6d28d9;font-weight:700">👁 Teacher view — ऊपर वाला box शिक्षक को ऐसा दिखता है। यहाँ से कुछ नहीं भेजा जा सकता।</p>`;
  return h}
 function spAdmBox(){const st=S.staff||{},L=(SP.L||[]).filter(x=>x.st==='pending'&&st[x.pid]),M=L.filter(x=>x.k==='m'),Q=L.filter(x=>x.k==='s');
- const miss=Object.entries(st).filter(([id,p])=>id!=='admin'&&p&&!p.off&&mob10(p.mobile||'').length!==10).map(([id,p])=>p.name||id).sort();
+ const miss=Object.entries(st).filter(([id,p])=>id!=='admin'&&p&&!p.off&&mob10(p.mobile||'').length!==10).map(([id,p])=>({id,n:p.name||id})).sort((a,b)=>a.n.localeCompare(b.n));if(SP.ad&&!miss.some(x=>x.id===SP.ad)){SP.ad='';SP.av=''}
  if(!L.length&&!miss.length)return '';
  const who=x=>{const p=st[x.pid]||{};return `<b>${esc(p.name||x.nm||x.pid)}</b><br><span class="muted">${esc(catLabel(p.cat))}${(p.classes||[]).length?' · '+esc(p.classes.join(', ')):''}</span>`};
  const btn=x=>`<button class="btn sm" style="background:#15803d;color:#fff" data-spok="${esc(x.id)}">✔ OK</button><button class="btn bad sm" data-spno="${esc(x.id)}">✖</button>`;
@@ -1450,7 +1452,8 @@ function spAdmBox(){const st=S.staff||{},L=(SP.L||[]).filter(x=>x.st==='pending'
  let h='';
  if(M.length)h+=`<div class="box"><b>📱 मोबाइल नंबर — मंज़ूरी के लिए (${M.length})</b>${M.map(x=>row(x,`<br>पुराना: ${esc(mob10((st[x.pid]||{}).mobile||'')||'—')} → नया: <b>${esc(x.v)}</b>`)).join('')}<p class="small muted"${SPNO} style="margin:6px 0 0">✔ OK दबाते ही नंबर स्टाफ़ के form में चला जाएगा। ✖ दबाने पर स्टाफ़ को "लौटाया" दिखेगा और वह दोबारा भेज सकेगा।</p></div>`;
  if(Q.length)h+=`<div class="box"><b>✍ हस्ताक्षर — मंज़ूरी के लिए (${Q.length})</b>${Q.map(x=>row(x,`<div style="height:44px;border:1px dashed #9aa;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;margin-top:4px">${/^data:image\//.test(x.v||'')?`<img src="${x.v}" style="max-height:40px;max-width:95%">`:''}</div>`)).join('')}<p class="small muted"${SPNO} style="margin:6px 0 0">✔ OK दबाते ही हस्ताक्षर स्टाफ़ के form में, और Grade teacher हो तो उसकी कक्षा में लग जाएगा।</p></div>`;
- if(miss.length)h+=`<div class="box" style="border:2px solid #d97706;background:#fffbeb"><b>⚠ मोबाइल नंबर नहीं (${miss.length})</b><p class="small"${SPNO} style="margin:6px 0 0">${esc(miss.join(', '))}</p></div>`;
+ if(miss.length){const a=SP.ad?st[SP.ad]||{}:null,CH='display:inline-block;border:1px solid #d97706;border-radius:16px;padding:4px 10px;margin:3px 2px;font-size:13px;cursor:pointer;';
+  h+=`<div class="box" style="border:2px solid #d97706;background:#fffbeb"><b>⚠ मोबाइल नंबर नहीं (${miss.length})</b><p class="small"${SPNO} style="margin:6px 0">किसी नाम पर दबाएँ, फिर नंबर पेस्ट करके सेव करें।</p><div${SPNO}>${miss.map(x=>`<span data-spad="${esc(x.id)}" style="${CH}${x.id===SP.ad?'background:#d97706;color:#fff':'background:#fff;color:#92400e'}">${esc(x.n)}${x.id===SP.ad?' ✎':''}</span>`).join('')}</div>${a?`<div style="border:1px dashed #d97706;border-radius:10px;padding:8px;margin-top:8px;background:#fff"><div class="small"${SPNO}><b>${esc(a.name||SP.ad)}</b> · ${esc(catLabel(a.cat))}${(a.classes||[]).length?' · '+esc(a.classes.join(', ')):''}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="tel" id="sp_av" class="grow" inputmode="numeric" maxlength="20" value="${esc(SP.av)}" placeholder="10 अंक का मोबाइल नंबर" style="min-width:0"><button class="btn sm" style="background:#15803d;color:#fff" id="sp_as">✔ सेव</button><button class="btn sec sm" id="sp_ax">✖</button></div><p class="small muted"${SPNO} style="margin:6px 0 0">+91, खाली जगह, हिंदी अंक अपने-आप ठीक हो जाएँगे। नंबर किसी और के नाम पर हो तो पहले पूछेगा।</p></div>`:''}</div>`}
  return h}
 function spDigits(x){return String(x||'').replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c))).replace(/\D/g,'')}
 function spWire(v){const g=id=>v.querySelector('#'+id);
@@ -1465,6 +1468,10 @@ function spWire(v){const g=id=>v.querySelector('#'+id);
  if(g('sp_sp'))g('sp_sp').onclick=()=>{const f=g('sp_sf');f.value='';f.click()};
  if(g('sp_sf'))g('sp_sf').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;busy('Reading the signature…',true);try{const img=await sgShrink(await sgProcess(f),16000);if(BX.c){unbusy();return}SP.sv=img;unbusy();renderAll(true)}catch(x){unbusy();toast((x&&x.message)||errMsg(x),6000)}};
  if(g('sp_ss'))g('sp_ss').onclick=async()=>{if(!SP.sv)return;busy('Sending…');try{await save(()=>S.db.doc('sreq/'+S.me.id+'__s').set({pid:S.me.id,k:'s',v:SP.sv,st:'pending',at:Date.now(),nm:S.me.name||''}));SP.edS=false;SP.sv='';unbusy();toast('भेज दिया ✔ — Admin की मंज़ूरी के बाद हस्ताक्षर जुड़ जाएगा',5000);renderAll(true)}catch(x){unbusy();toast(errMsg(x),7000)}};
+ v.querySelectorAll('[data-spad]').forEach(b=>b.onclick=()=>{const id=b.dataset.spad;SP.ad=SP.ad===id?'':id;SP.av='';renderAll(true);setTimeout(()=>{const i=document.getElementById('sp_av');if(i)i.focus()},50)});
+ if(g('sp_av'))g('sp_av').oninput=e=>{SP.av=e.target.value};
+ if(g('sp_ax'))g('sp_ax').onclick=()=>{SP.ad='';SP.av='';renderAll(true)};
+ if(g('sp_as'))g('sp_as').onclick=()=>spAdd(SP.ad,g('sp_av').value);
  v.querySelectorAll('[data-spok]').forEach(b=>b.onclick=()=>spOk(b.dataset.spok));
  v.querySelectorAll('[data-spno]').forEach(b=>b.onclick=()=>spNo(b.dataset.spno))}
 function spOk(id){const x=(SP.L||[]).find(r=>r.id===id);if(!x)return;const sid=x.pid,p=S.staff[sid];if(!p)return toast('Staff not found.',4000);
@@ -1475,6 +1482,12 @@ function spOk(id){const x=(SP.L||[]).find(r=>r.id===id);if(!x)return;const sid=x
   unbusy();toast('Saved ✔ — '+(p.name||sid),3500);renderAll(true);if(man.length)ssgAskMan(sid,man)}catch(e){unbusy();toast((e&&e.message&&!e.code)?e.message:errMsg(e),7000)}};
  if(x.k==='m'){const dup=Object.entries(S.staff).filter(([i,q])=>i!==sid&&q&&!q.off&&mob10(q.mobile||'')===x.v).map(([i,q])=>q.name||i);if(dup.length)return ask('यह नंबर पहले से <b>'+esc(dup.join(', '))+'</b> के नाम पर भी है। फिर भी जोड़ें?',go,'हाँ, जोड़ें')}
  go()}
+function spNorm(x){let d=spDigits(x);if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d}
+function spAdd(sid,val){if(!isAdmin()||!sid)return;const p=S.staff[sid];if(!p)return toast('Staff not found.',4000);const d=spNorm(val);
+ if(!/^[6-9][0-9]{9}$/.test(d))return toast('सही 10 अंकों का मोबाइल नंबर लिखें।',4000);
+ const go=async()=>{busy('Saving…');try{const n=Object.assign({},S.staff[sid],{mobile:d});await enqueue(()=>S.db.doc('staff/'+sid).set(n));S.staff[sid]=n;logHist('edit',{id:sid,name:n.name||''},'Mobile number added by admin: '+d);SP.ad='';SP.av='';unbusy();toast('Saved ✔ — '+(p.name||sid)+': '+d,3500);renderAll(true)}catch(e){unbusy();toast(errMsg(e),7000)}};
+ const dup=Object.entries(S.staff).filter(([i,q])=>i!==sid&&q&&!q.off&&mob10(q.mobile||'')===d).map(([i,q])=>q.name||i);
+ if(dup.length)return ask('यह नंबर पहले से <b>'+esc(dup.join(', '))+'</b> के नाम पर भी है। फिर भी जोड़ें?',go,'हाँ, जोड़ें');go()}
 function spNo(id){const x=(SP.L||[]).find(r=>r.id===id);if(!x)return;ask('यह अनुरोध लौटाएँ? स्टाफ़ दोबारा भेज सकेगा।',async()=>{busy('Saving…');try{await save(()=>S.db.doc('sreq/'+id).set({pid:x.pid,k:x.k,v:'',st:'back',at:x.at||0,nm:x.nm||'',dat:Date.now(),by:S.me.id}));unbusy();renderAll(true)}catch(e){unbusy();toast(errMsg(e),7000)}},'लौटाएँ')}
 function myWorkBox(){if(!S.me||isAdmin())return '';try{tsBadgeLoad()}catch(e){}
  let T=[],D=0;try{T=TS.ld?TS.mine.filter(t=>tsSt(t,S.me.id)!=='Done'):[]}catch(e){}try{D=daGrants().length}catch(e){}
@@ -12496,7 +12509,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v682';
+const APP_BUILD='due-v683';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
