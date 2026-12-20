@@ -12375,7 +12375,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v675';
+const APP_BUILD='due-v676';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
@@ -14120,7 +14120,6 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&!document.get
  document.getElementById('tbBack').onclick=()=>history.back();
 })();
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-try{if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{if(!ev.data||ev.data.type!=='ris-update')return;const t=$('#toast');if(!t)return;t.innerHTML=`<div style="pointer-events:auto">नया वर्ज़न आ गया है <button class="btn sm" id="ru_b" style="margin-left:10px">↻ खोलें</button></div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',20000);const b=document.getElementById('ru_b');if(b)b.onclick=()=>location.reload()})}catch(e){}
 // slow-start watchdog: if the page is still on "Loading…" after 15 s, say why and offer a fix
 setTimeout(function wd(){try{const v=document.getElementById('view');if(!v||S.me)return;const txt=(v.textContent||'').trim();if(txt!=='Loading…'&&txt!=='Loading...')return;
  v.innerHTML='<div class="box"><h2>Taking too long…</h2><p>Internet is slow, or the browser has old saved files. Nothing is wrong with your password.</p><p class="small muted">Firebase files: '+(FB?'loaded':'NOT loaded')+' · Login data: '+(S.loginLoaded?'loaded':'NOT loaded')+' · Internet: '+(navigator.onLine===false?'OFF':'on')+'</p><div class="row"><button class="btn grow" id="wd_r">Try again</button></div><div class="row" style="margin-top:8px"><button class="btn sec grow" id="wd_c">Clear saved files and reload</button></div><p class="small muted">If it still does not open: switch between WiFi and mobile data, close other tabs, and check the phone date and time is Automatic.</p></div>';
