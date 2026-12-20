@@ -206,6 +206,7 @@ body.erpwide:not(.erp) #erpbtn{display:block}
 <div id="stage" style="position:fixed;left:-9999px;top:0;width:400px"></div>
 <input type="file" id="fgal" accept="image/*" hidden><input type="file" id="fcamf" accept="image/*" capture="user" hidden><input type="file" id="fmulti" accept="image/*" multiple hidden><input type="file" id="fzip" accept=".zip,application/zip" hidden><input type="file" id="fjson" accept=".json,application/json" hidden><input type="file" id="fstf" accept=".xlsx,.xls,.csv" hidden><input type="file" id="fcam" accept="image/*" capture="environment" hidden><input type="file" id="fxls" accept=".xlsx,.xls,.csv" hidden>
 
+<script>window.__T={s:performance.now()};</script>
 <script>
 /* ============================================================
    FIREBASE SETTINGS  (the only place you ever need to edit)
@@ -230,6 +231,7 @@ try {
   const [A, AU, FS] = await Promise.all([
     import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')
   ]);
+  (window.__T = window.__T || {}).fb = performance.now();
   let cfg = window.FIREBASE_CONFIG;
   if (!cfg || !cfg.apiKey || !cfg.projectId) {
     try { cfg = JSON.parse(localStorage.getItem('ris_fbcfg') || 'null'); } catch (e) { cfg = null; }
@@ -678,7 +680,7 @@ async function bump(field){if(!S.me)return;const key=S.me.id+'_'+today();
   S.activity[key]=d;await enqueue(()=>S.db.doc('activity/'+key).set(d))}catch(e){}}
 
 // ---- subscriptions
-const sc=(col,key,cb)=>S.db.collection(col).onSnapshot(sn=>{S[key]={};sn.docs.forEach(d=>S[key][d.id]=d.data());if(cb)cb();refresh()},onErr);
+const sc=(col,key,cb)=>S.db.collection(col).onSnapshot(sn=>{try{if(!__T['d_'+key])__T['d_'+key]=performance.now()}catch(e){}S[key]={};sn.docs.forEach(d=>S[key][d.id]=d.data());if(cb)cb();refresh()},onErr);
 const onErr=e=>{toast(errMsg(e),5000)};
 function clearSubs(a){a.splice(0).forEach(u=>{try{u()}catch(e){}})}
 const XL={loaded:new Set(),extraTh:new Set()};
@@ -7669,7 +7671,7 @@ function roleChrome(){try{const m=document.querySelector('meta[name=theme-color]
 function updBack(){roleChrome();erpApply();const b=$('#tbBack');if(!b)return;const show=!!(S.me&&S.ready&&!S.hold&&((S.stack&&S.stack.length)||!$('#sheet').hidden||!$('#dlg').hidden));b.hidden=!show}
 let rt=null;function refresh(){clearTimeout(rt);rt=setTimeout(()=>{try{xqEnsure();trEnsure();bkEnsure();ntEnsure();rgEnsure();wgEnsure()}catch(e){}DP.dirty=true;renderAll(false)},80)}
 const typing=()=>/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&$('#view').contains(document.activeElement);
-function renderAll(force){renderTop();
+function renderAll(force){try{__T.r=(__T.r||0)+1;if(!__T.home&&S.me&&S.tab==='home'&&__T.d_classes){__T.home=performance.now();__T.rh=__T.r;setTimeout(bootSave,5000)}}catch(e){}renderTop();
  if(!S.me){showTabs();if(!force&&typing())return;viewLogin();return}
  if(!S.ready||S.hold)return;if(DP.dirty&&isAdmin()){DP.compute();GCK.compute();DP.dirty=false}
  showTabs();renderBars();const v=$('#view');const tab=S.tab;
@@ -12427,16 +12429,20 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v678';
+const APP_BUILD='due-v679';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
+// ===== v679: app start time record (shown in App check; last 5 opens kept on this phone) =====
+function bootSave(){try{const T=window.__T||{},z=k=>T[k]!=null?Math.round(T[k]):null;const n=navigator.connection||{};const r={at:Date.now(),code:z('code'),fb:z('fb'),auth:z('auth'),u:!!T.u,cls:z('d_classes'),th:z('d_thumbs'),home:z('home'),rh:T.rh||0,r5:T.r||0,net:n.effectiveType||'',sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),b:APP_BUILD};const L=JSON.parse(localStorage.getItem('ris_boot')||'[]');L.unshift(r);localStorage.setItem('ris_boot',JSON.stringify(L.slice(0,5)))}catch(e){}}
+function bootBox(){let L=[];try{L=JSON.parse(localStorage.getItem('ris_boot')||'[]')}catch(e){}const sec=v=>v==null?'—':(v/1000).toFixed(1)+' s';
+ return `<div class="box"><b>⏱ App start time — last ${L.length||0} opens on this phone</b><div class="small muted">Seconds counted from tapping the app icon. Code = app file read · Firebase = Firebase files ready · Login = login checked · Data = students' data arrived · Home = main page ready · Photos = children's photos arrived.</div>${L.length?`<div style="overflow:auto"><table class="t" style="font-size:12px;margin-top:6px;white-space:nowrap"><tr><th>When</th><th>Code</th><th>Firebase</th><th>Login</th><th>Data</th><th>Home</th><th>Photos</th><th>Redraws</th><th>Net</th></tr>${L.map(r=>`<tr><td>${esc(new Date(r.at).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</td><td>${sec(r.code)}</td><td>${sec(r.fb)}</td><td>${sec(r.auth)}${r.u?'':' <span class="muted">(password typed)</span>'}</td><td>${sec(r.cls)}</td><td><b>${sec(r.home)}</b></td><td>${sec(r.th)}</td><td>${r.rh}/${r.r5}</td><td>${esc(r.net||'')}</td></tr>`).join('')}</table></div><div class="row" style="margin-top:6px"><button class="btn sec sm" id="ac_bt">📋 Copy start times</button></div>`:'<p class="small muted" style="margin:6px 0 0">No record yet. Close the app fully, open it again, wait on the main page for 10 seconds, then open App check.</p>'}</div>`}
 const acIsAdmin=()=>isAdmin();
 function viewAppCheck(){const v=$('#view');
  v.innerHTML=`<h2>App check</h2><p class="muted small">Use this when something you asked for is not showing. It checks three things: (1) is the newest app file running on this phone, (2) do the Firebase rules allow every part of the app, (3) is each feature inside this file.</p>
-<div class="box"><b>This phone is running: <span class="ok">${esc(APP_BUILD)}</span></b><div class="small muted">Role: ${esc(catLabel?catLabel(S.me.cat):S.me.cat)}</div><div class="row" style="margin-top:8px"><button class="btn" id="ac_run" ${AC.busy?'disabled':''}>${AC.busy?'Checking…':'Run the check'}</button><button class="btn sec" id="ac_rl">Reload the newest app</button></div></div>
+${bootBox()}<div class="box"><b>This phone is running: <span class="ok">${esc(APP_BUILD)}</span></b><div class="small muted">Role: ${esc(catLabel?catLabel(S.me.cat):S.me.cat)}</div><div class="row" style="margin-top:8px"><button class="btn" id="ac_run" ${AC.busy?'disabled':''}>${AC.busy?'Checking…':'Run the check'}</button><button class="btn sec" id="ac_rl">Reload the newest app</button></div></div>
 <div id="ac_out">${AC.res||''}</div>`;
- $('#ac_rl').onclick=acReload;$('#ac_run').onclick=acRun}
+ $('#ac_rl').onclick=acReload;$('#ac_run').onclick=acRun;if($('#ac_bt'))$('#ac_bt').onclick=()=>{let t='';try{t='RIS app start times '+APP_BUILD+'\n'+JSON.parse(localStorage.getItem('ris_boot')||'[]').map(r=>[new Date(r.at).toLocaleString('en-IN'),'code '+r.code,'firebase '+r.fb,'login '+r.auth+(r.u?'':' (typed)'),'data '+r.cls,'home '+r.home,'photos '+r.th,'redraws '+r.rh+'/'+r.r5,r.net].join(' · ')).join('\n')}catch(e){}copyText(t)}}
 const VER={newest:null,busy:false};
 async function verCheck(){const el=$('#l_ver');if(!el)return;const paint=()=>{const e=$('#l_ver');if(!e)return;if(VER.newest&&VER.newest!==APP_BUILD){e.innerHTML='App version: <b>'+esc(APP_BUILD)+'</b><div style="margin-top:6px;color:#b45309"><b>A newer version ('+esc(VER.newest)+') is available.</b></div><button class="btn sm" id="l_upd" style="margin-top:6px">Update now</button>';$('#l_upd').onclick=()=>{$('#l_upd').disabled=true;$('#l_upd').textContent='Updating…';acReload()}}else if(VER.newest){e.innerHTML='App version: <b>'+esc(APP_BUILD)+'</b> · up to date ✔'}};
  if(VER.newest!==null)return paint();if(VER.busy||navigator.onLine===false)return;VER.busy=true;try{const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_BUILD='([^']+)'/);if(m)VER.newest=m[1]}catch(e){}VER.busy=false;paint()}
@@ -14142,7 +14148,7 @@ async function boot(){try{
  S.db.doc('settings/school').onSnapshot(sn=>{if(sn.exists)S.settings=withDef(sn.data());refresh()},onErr);
  S.db.collection('login').onSnapshot(sn=>{S.login={};sn.docs.forEach(d=>S.login[d.id]=d.data());S.loginLoaded=true;refresh();if(!S.me)renderAll(false)},onErr);
  let first=true;
- FB.auth.onChange(async u=>{if(!first)return;first=false;
+ FB.auth.onChange(async u=>{if(!first)return;first=false;try{__T.auth=performance.now();__T.u=!!u}catch(e){}
   if(u&&u.email){const ok=await afterSignIn(u.email);if(ok)return}
   renderAll(true)});
  }catch(e){$('#view').innerHTML='<div class="box"><h2>Page could not start</h2><p>'+esc((e&&e.message)||e)+'</p></div>'}}
@@ -14179,6 +14185,8 @@ setTimeout(function wd(){try{const v=document.getElementById('view');if(!v||S.me
  document.getElementById('wd_c').onclick=async()=>{try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}location.reload()}}catch(e){}},15000);
 boot();
 
+
+try{__T.code=performance.now()}catch(e){}
 </script>
 </body></html>
 
