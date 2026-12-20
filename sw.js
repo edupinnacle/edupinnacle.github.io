@@ -2,7 +2,7 @@
 // The app page (index.html) opens at once from the phone's saved copy;
 // the newest upload is fetched quietly in the background and, if it has
 // changed, the page is told so it can offer a reload.
-const V='ris-v7';
+const V='ris-v8';
 const CORE=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png'];
 const SCOPE=new URL('./',self.registration.scope).pathname;
 const APP_KEY=new URL('index.html',self.registration.scope).href;
@@ -14,13 +14,15 @@ function refreshApp(old){
   return fetch(APP_KEY,{cache:'no-cache',credentials:'same-origin'}).then(x=>{
     if(!x||!x.ok)return x;
     const c=x.clone();
-    return caches.open(V).then(h=>h.put(APP_KEY,c)).then(()=>{
-      const tag=y=>y&&(y.headers.get('etag')||y.headers.get('last-modified'));
-      if(old&&tag(old)&&tag(x)&&tag(old)!==tag(x)){
+    // compare the page text itself (the server's version tags differ between
+    // its copies, so they cannot be trusted to show a real change)
+    const was=old?old.text():Promise.resolve(null);
+    return Promise.all([was,x.clone().text()]).then(([a,b])=>caches.open(V).then(h=>h.put(APP_KEY,c)).then(()=>{
+      if(a!==null&&a!==b){
         self.clients.matchAll({type:'window'}).then(cs=>cs.forEach(cl=>cl.postMessage({type:'ris-update'})));
       }
       return x;
-    });
+    }));
   });
 }
 
@@ -34,7 +36,7 @@ self.addEventListener('fetch',e=>{
   if(isApp){
     // saved copy first (opens at once), newest copy fetched in the background
     e.respondWith(caches.open(V).then(h=>h.match(APP_KEY)).then(m=>{
-      const fresh=refreshApp(m);
+      const fresh=refreshApp(m?m.clone():null);
       if(m){e.waitUntil(fresh.catch(()=>{}));return m}
       return fresh.then(x=>x||fetch(r)).catch(()=>fetch(r));
     }));
