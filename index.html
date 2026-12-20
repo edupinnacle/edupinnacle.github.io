@@ -711,7 +711,7 @@ function subAll(){clearSubs(unsubs);XL.loaded=new Set();XL.extraTh=new Set();con
  if(isAdmin()||(S.me&&S.me.cat==='acct'))unsubs.push(S.db.collection('dclose').onSnapshot(sn=>{S.dcl={};sn.docs.forEach(d=>S.dcl[d.id]=d.data());refresh()},()=>{}));
  if(isAdmin()||(S.me&&S.me.cat==='acct'))unsubs.push(S.db.collection('priv').onSnapshot(sn=>{S.priv={};sn.docs.forEach(d=>S.priv[d.id]=d.data());refresh()},()=>{}));
  ['sib','dupok','design','villages','bus','gok','tasks','feesys','exam','susp','bexam','rollfmt','routes','lead','lh','rank','stoplinks','rextra','dprot','moncfg','ttab','pfb','attcal','syl','sigs','navmap','navlab','tform','fleet','markspub','shortlinks','feeph','rcpt','nfr','clsnames'].forEach(k=>unsubs.push(S.db.doc('meta/'+k).onSnapshot(sn=>{S.meta[k]=sn.exists?sn.data():null;if(k==='sib'||k==='gok')DP.dirty=true;refresh()},()=>{})));
- unsubs.push(S.db.collection('staff').onSnapshot(sn=>{S.staff={};sn.docs.forEach(d=>S.staff[d.id]=d.data());syncMe();refresh()},onErr));
+ unsubs.push(S.db.collection('staff').onSnapshot(sn=>{S.staff={};sn.docs.forEach(d=>S.staff[d.id]=d.data());syncMe();refresh();try{mlSoon()}catch(e){}},onErr));
  unsubs.push(S.db.doc('meta/backup').onSnapshot(sn=>{S.meta.backup=sn.exists?sn.data():null;renderBars()},onErr));
  if(isAdmin()){unsubs.push(sc('activity','activity'));unsubs.push(sc('admins','admins'));purgeBin()}}
 function clearData(){try{SB.ld=false;SB.L=[];EX.ld=false;EX.incLd=false;FV.ld=false;AT.ld=false;AT.cfg=null;AT.mine={};AT.lv={};AT.al=null;AT.pn=0;AT.mon='';FV.main=null;FV.my={};FV.res={};FV.all=null;FV.pd=null;FV.gen=null;FV.pool=null;RA.ld=false;RA.rl=0;RA.cur=[];RA.q='';RA.f='all';EM.ld=false;EM.bl=0;EM.A={};EM.R={};EM.Q=[];EM.D={};EM.cfg=null;EM.SD=null;EM.LG=null;EM.cur=null;EX._bl=0;EX._al=0;EX.R={};EX.P={};EX.inc=[];EX.sr={};EX.sel=null;EX.room='';RQ.ld=false;RQ.L=[];RQ.cfg=null;RQ._bl='';CM.okLd=false;CM._bl=0;CM.ok=[];CM.hLd=false;CM.H=[];CM.sess={};CM.ex=new Set();CM.ind=new Set();CM.T=null;CM.go=false;CM.txt='';LD.ld=false;LD.L=[];LD.Q=[];LD.mine=[];LD.mld=false;LD.badge='';LD.myq=[];LD.cfg=null;HD.ld=false;HD.mld=false;HD.badge='';HD.ph={};HD.R=[];HD.I=[];HD.T=[];HD.N=[];HD.mine=[];HD.mineN=[]}catch(e){}clearSubs(unsubs);S.prov={};TR.sub0=false;BNK.sub=false;MSDEF='';viewMslip._l=0;MK.cache={};MK.cl={};MK.cfg=null;MK.cfgLoaded=false;MK.dirty={};WGS.sub=false;S.wg={grp:{},req:{},inv:{}};RGS.sub=false;S.rg={msd:{},tca:{},scc:{},scn:{}};NTS.sub=false;S.nt={tpl:{},notice:{}};S.bk={pub:{},sec:{},msg:{},req:{},sh:{}};S.tmr={};XQ.all=false;XQ.own=false;S.xreq={};S.classes={};S.att={};ATS.draft=null;ATS.ld={};S.thumbs={};S.rte={};S.cinfo={};S.suggest={};S.flags={};S.activity={};S.staff={};S.staffSeen=false;S.lastPw=null;S.contacts={};S.priv={};S.vreq={};S.idreq={};S.pwrm={};S.atask={};S.ptask={};S.todo={};S.certs={};S.feerate=null;S.stock={};S.recov={};S.xcls={};S.survey={};S.sref={};S.steam={};S.admn={};S.admins={};S.meta.design=null;S.meta.villages=null;S.meta.bus=null;S.meta.gok=null;S.fph='';S.fflag='';XL.loaded=new Set();XL.extraTh=new Set();S.fyear='';S.sort='';S.meta.backup=null;S.meta.dupok=null;S.meta.sib=null;S.imp=null;S.q='';S.fcls='';S.fmiss=false;S.frte=false;S.tab='students';S.more=60;DP.plan={};DP.sub='';for(const k in photoCache)delete photoCache[k]}
@@ -802,21 +802,55 @@ function viewLogin(){const v=$('#view');
  if(!S.loginLoaded){v.innerHTML='<p class="muted">Loading…</p>';return}
  if(L.mode==='forgot')return viewForgot();
  if(!S.login.admin)return viewFirstRun();
+ if(L.lm!=='old'&&L.cat!=='admin')return viewLoginM();
  const isAdm=L.cat==='admin',pool=Object.entries(S.login).filter(([id,s])=>id!=='admin'),byCat=pool.filter(([id,s])=>s.cat===L.cat),anyM=!isAdm&&(!!L.any||(!!L.cat&&!byCat.length)),
  names=(anyM?pool:byCat).slice().sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name)));
  v.innerHTML=`<div class="lg3"><div class="hd"><img src="${LOGO}" alt=""></div><img class="bw" src="${LGB}" alt=""><div class="lc"><div class="lh"><div class="ic"><svg viewBox="0 0 24 24" width="34" height="34" fill="#fff"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c0-4.6 3.8-7.6 8.5-7.6s8.5 3 8.5 7.6z"/></svg></div><div><b>Login</b><span>Access Your Account</span></div></div><div class="sr"><div class="si"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><circle cx="5" cy="7" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="17" r="1.6"/><rect x="9" y="6" width="11" height="2" rx="1"/><rect x="9" y="11" width="11" height="2" rx="1"/><rect x="9" y="16" width="11" height="2" rx="1"/></svg></div><select id="l_cat"><option value="">Select Category</option>${CATS.map(c=>`<option value="${c[0]}" ${L.cat===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></div>${L.cat?'':'<div class="inf"><i>i</i>Choose the category to proceed</div>'}
 ${isAdm?`<label class="f">2. Admin e-mail</label><input type="email" id="l_em" autocomplete="username" autocapitalize="off" value="${esc(lastAdminEmail())}">${pwField('l_pw','3. Password')}${showRow}<button class="lbtn" id="l_go">${LIC}Login</button><p class="small" style="margin:10px 0 0"><a href="#" id="l_forgot">Forgot password?</a></p>`
  :((L.cat||anyM)?(names.length?(L.sid&&S.login[L.sid]?`<label class="f">2. Your name</label><div class="inf" style="display:flex;justify-content:space-between;gap:8px"><span><b>${esc(S.login[L.sid].name)}</b>${anyM?' <span class="small muted">· '+esc(catLabel(S.login[L.sid].cat))+'</span>':''}</span><a href="#" id="l_chg">Change</a></div>`:`<label class="f">2. Type your name (at least 3 letters)</label><input type="text" id="l_q" autocomplete="off" autocapitalize="words" value="${esc(L.q||'')}" placeholder="Start typing your name"><div id="l_res"></div>${anyM?'<p class="small muted" style="margin:6px 0 0">Searching all staff — type the first 3 letters of your name.</p>':'<p class="small" style="margin:8px 0 0"><a href="#" id="l_any">Cannot find your name here? Search all staff by name</a></p>'}`):'<p class="warn" style="margin:12px 0 0"><b>No staff available in this category.</b></p>'):'')}
 ${!isAdm&&L.sid&&S.login[L.sid]?`${pwField('l_pw','3. Password')}${showRow}<button class="lbtn" id="l_go">${LIC}Login</button><p class="small" style="margin:10px 0 0"><a href="#" id="l_forgot">Forgot password?</a></p>`:''}
-<div id="l_fb"></div><p class="muted small" style="margin:12px 0 0">Hindi digits (१२३) and extra spaces in the password are corrected automatically.</p><div id="l_ver" class="small muted" style="margin-top:10px;text-align:center">App version: <b>${APP_BUILD}</b></div></div><img class="bw" src="${LGF}" alt=""></div>`;
+<div id="l_fb"></div><p class="small" style="margin:10px 0 0"><a href="#" id="l_mob">📱 Login with mobile number</a></p><p class="muted small" style="margin:12px 0 0">Hindi digits (१२३) and extra spaces in the password are corrected automatically.</p><div id="l_ver" class="small muted" style="margin-top:10px;text-align:center">App version: <b>${APP_BUILD}</b></div></div><img class="bw" src="${LGF}" alt=""></div>`;
  if(!$('#l_go')){$('#l_fb').innerHTML=`<button class="lbtn" id="l_go0">${LIC}Login</button>`;$('#l_go0').onclick=()=>{if(L.cat&&$('#l_q')){const q=($('#l_q').value||'').trim().toLowerCase();const m=q.length>=3?names.filter(([id,s])=>String(s.name||'').toLowerCase().includes(q)):[];if(m.length===1){L.sid=m[0][0];L.q='';viewLogin();return}if(m.length>1)return toast('Tap your name in the list below the box',4000)}toast(L.cat?'Type your name and tap it in the list':'Choose the category to proceed',3000)}}
  document.body.classList.add('lgp');
  $('#l_cat').onchange=e=>{L.cat=e.target.value;L.any=false;L.sid='';L.q='';viewLogin()};
  const la=$('#l_any');if(la)la.onclick=e=>{e.preventDefault();L.any=true;L.sid='';L.q='';viewLogin()};
  const lq=$('#l_q');if(lq){const lr=()=>{const q=(lq.value||'').trim().toLowerCase();L.q=lq.value;const R=$('#l_res');if(q.length<3){R.innerHTML='';return}const m=names.filter(([id,s])=>String(s.name||'').toLowerCase().includes(q)).slice(0,6);R.innerHTML=m.length?m.map(([id,s])=>`<button type="button" class="lbtn" data-lid="${esc(id)}" style="margin-top:6px;background:#eaf1fb;color:#1d3a6e">${esc(s.name)}${anyM?' · '+esc(catLabel(s.cat)):''}</button>`).join(''):'<p class="muted small">No match. Check the spelling or ask the admin.</p>';R.querySelectorAll('[data-lid]').forEach(b=>b.onclick=()=>{L.sid=b.dataset.lid;L.q='';viewLogin()});if(m.length===1&&q.length>=3){L.sid=m[0][0];L.q='';viewLogin()}};lq.oninput=lr;lr()}
+ const lmb=$('#l_mob');if(lmb)lmb.onclick=e=>{e.preventDefault();L.lm='';L.cat='';L.sid='';L.q='';viewLogin()};
  const lc=$('#l_chg');if(lc)lc.onclick=e=>{e.preventDefault();L.sid='';L.q='';viewLogin()};
  bindShow();
  verCheck(); if($('#l_go')){$('#l_go').onclick=doLogin;$('#l_pw').onkeydown=e=>{if(e.key==='Enter')doLogin()};$('#l_forgot').onclick=e=>{e.preventDefault();L.mode='forgot';viewLogin()}}}
+
+function viewLoginM(){const v=$('#view');let lm='';try{lm=localStorage.getItem('ris_mob')||''}catch(e){}
+ v.innerHTML=`<div class="lg3"><div class="hd"><img src="${LOGO}" alt=""></div><img class="bw" src="${LGB}" alt=""><div class="lc"><div class="lh"><div class="ic"><svg viewBox="0 0 24 24" width="34" height="34" fill="#fff"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c0-4.6 3.8-7.6 8.5-7.6s8.5 3 8.5 7.6z"/></svg></div><div><b>Login</b><span>Access Your Account</span></div></div>
+<label class="f">1. Your mobile number</label><input type="tel" id="l_mb" inputmode="numeric" maxlength="20" autocomplete="username" value="${esc(lm)}" placeholder="10 digits">${pwField('l_pw','2. Password')}${showRow}<button class="lbtn" id="l_go">${LIC}Login</button>
+<p class="small" style="margin:10px 0 0"><a href="#" id="l_forgot">Forgot password?</a> · <a href="#" id="l_adm">Admin login (e-mail)</a></p>
+<p class="small" style="margin:8px 0 0"><a href="#" id="l_old">Login with name (old way)</a></p>
+<p class="muted small" style="margin:12px 0 0">Use the mobile number given to the school. Hindi digits (१२३) and extra spaces are corrected automatically.</p><div id="l_ver" class="small muted" style="margin-top:10px;text-align:center">App version: <b>${APP_BUILD}</b></div></div><img class="bw" src="${LGF}" alt=""></div>`;
+ document.body.classList.add('lgp');bindShow();verCheck();
+ $('#l_go').onclick=doLoginM;$('#l_pw').onkeydown=e=>{if(e.key==='Enter')doLoginM()};
+ $('#l_forgot').onclick=e=>{e.preventDefault();L.sid='';L.mode='forgot';viewLogin()};
+ $('#l_adm').onclick=e=>{e.preventDefault();L.lm='old';L.cat='admin';L.sid='';viewLogin()};
+ $('#l_old').onclick=e=>{e.preventDefault();L.lm='old';L.cat='';L.sid='';viewLogin()}}
+const mlH=m=>sha('ris-mlog|'+m);
+async function doLoginM(){const d=spNorm($('#l_mb').value),pw=normPw($('#l_pw').value);
+ if(!/^[6-9][0-9]{9}$/.test(d))return toast('Enter your correct 10-digit mobile number.',4000);
+ if(!pw)return toast('Enter the password.');
+ const b=$('#l_go');b.disabled=true;let A=[];
+ try{const sn=await S.db.doc('mlog/'+await mlH(d)).get();A=sn.exists?((sn.data()||{}).a||[]):[]}catch(e){b.disabled=false;return toast(errMsg(e),6000)}
+ if(!A.length){b.disabled=false;return toast('This mobile number is not in the school record yet. Ask the admin to add it, or use "Login with name (old way)".',8000)}
+ let err=null,em='';for(const a of A){try{await FB.auth.signIn(a,pw);em=a;break}catch(e){err=e;if(e&&e.code==='too_many_requests')break}}
+ if(!em){b.disabled=false;return toast(authMsg(err).replace('(or e-mail)','(or mobile number)'),6000)}
+ try{localStorage.setItem('ris_mob',d)}catch(e){}
+ S.lastPw=pw;const ok=await afterSignIn(em);if(!ok){const bb=$('#l_go');if(bb)bb.disabled=false}}
+let ML_T=0,ML_RUN=false;
+function mlSoon(){if(!S.me||!isAdmin()||window.__roView)return;clearTimeout(ML_T);ML_T=setTimeout(()=>{mlSync().catch(()=>{})},4000)}
+async function mlSync(){if(ML_RUN||!S.me||!isAdmin()||window.__roView)return;ML_RUN=true;try{
+ const W={};for(const[id,p]of Object.entries(S.staff||{})){if(!p||!p.ae||(p.off&&(p.off.b||p.off.k==='trash')))continue;const m=mob10(p.mobile||'');if(!/^[6-9][0-9]{9}$/.test(m))continue;const h=await mlH(m);(W[h]=W[h]||[]).push(String(p.ae).toLowerCase())}
+ Object.values(W).forEach(a=>a.sort());
+ let prev=null;try{const sn=await S.db.doc('mlog/_i').get();prev=sn.exists?(sn.data().w||{}):{}}catch(e){return}
+ let n=0;for(const h of Object.keys(W)){if(window.__roView)return;if(JSON.stringify(prev[h]||[])!==JSON.stringify(W[h])){await S.db.doc('mlog/'+h).set({a:W[h]});n++}}
+ for(const h of Object.keys(prev))if(!W[h]){if(window.__roView)return;try{await S.db.doc('mlog/'+h).delete()}catch(e){}n++}
+ if(n||!Object.keys(prev).length)await S.db.doc('mlog/_i').set({w:W,at:Date.now()})}finally{ML_RUN=false}}
 
 async function doLogin(){const pw=normPw($('#l_pw').value);if(!pw)return toast('Enter the password.');
  let email;
@@ -884,7 +918,7 @@ function viewForgot(){const v=$('#view');
 // ---- entering / leaving the app
 function enterApp(){S.hold=false;L.mode='login';S.tab=NAVMODE()==='new'?'home':tabsFor()[0][0];S.grp=null;subAll();S.ready=true;renderAll(true);renderBars();setTimeout(()=>verPoll(true),1500);try{trEnsure()}catch(e){}try{logHist('Login',{},'Signed in ('+(S.me&&S.me.cat||'')+')')}catch(e){}}
 function topLogout(){if(isAdmin()&&allStudents().length){choose('Would you like to back up your data before logging out?',[{t:'Back up and log out',f:async()=>{await doBackup(false);doLogout()}},{t:'Without backup',c:'sec',f:doLogout},{t:'Cancel',c:'sec'}])}else doLogout()}
-function doLogout(){try{if(FB)FB.auth.signOut()}catch(e){}S.tv=null;window.__roView=false;S.isOwner=false;clearData();S.me=null;L.cat='';L.sid='';L.mode='login';S.ready=false;S.hold=false;renderAll(true);renderBars()}
+function doLogout(){try{if(FB)FB.auth.signOut()}catch(e){}S.tv=null;window.__roView=false;S.isOwner=false;clearData();S.me=null;L.cat='';L.sid='';L.lm='';L.mode='login';S.ready=false;S.hold=false;renderAll(true);renderBars()}
 
 // ===== Admin: Teacher view (view only) =====
 function tvPick(){if(!isAdmin()||S.tv)return;const d=$('#dlg');d.hidden=false;
@@ -12509,7 +12543,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v683';
+const APP_BUILD='due-v684';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
