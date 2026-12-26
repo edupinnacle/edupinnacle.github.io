@@ -11327,7 +11327,7 @@ function aclCols(ls,merged){const st=s=>s.nobus?'(no bus)':[s.stopno?'No. '+Stri
  if(ls)C.push(['Roll',3,s=>esc(s.roll||'')]);
  C.push(['SR No.',4.5,s=>esc(srFull(s)||'')],['Student name',ls?11:15,s=>'<b>'+esc(tc(s.name))+'</b>'],['M/F',2.8,s=>aclG(s)],['Father name',ls?10:13,s=>esc(tc(s.father||''))]);
  if(ls)C.push(['Mother name',9,s=>esc(tc(s.mother||''))]);
- C.push([ls?'DOB':'Date of birth',ls?5.5:7,s=>esc(aclDob(s.dob))],['Village',ls?6.5:8,s=>esc(vu(s.village)||'')]);
+ C.push([ls?'DOB':'Date of birth',ls?5.5:7,s=>esc(aclDob(((S.priv&&S.priv[s.id])||{}).dob||((S.priv&&S.priv[s.id])||{}).d||s.dob))],['Village',ls?6.5:8,s=>esc(vu(s.village)||'')]);
  if(ls)C.push(['Route',3,s=>s.nobus?'—':esc(routeNum(s.route1))],['Stop',10,s=>esc(st(s))],['Father mobile',6.5,s=>esc(scMob(s.contact))],['Mother mobile',6.5,s=>esc(scMob(s.contact2))],['Cat.',3.2,s=>esc(String(s.cat2||'').trim())],['RTE',3,s=>s.rte?'RTE':'']);
  else C.push(['Route / Stop',11,s=>s.nobus?'(no bus)':esc([routeNum(s.route1)?'R'+routeNum(s.route1):'',s.stopno?'No. '+String(s.stopno).trim():(s.stop1||'')].filter(Boolean).join(' · '))]);
  return C}
@@ -13182,7 +13182,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v703';
+const APP_BUILD='due-v704';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
