@@ -11288,7 +11288,8 @@ function viewPcd(){const v=$('#view');if(!pcdOk()){v.innerHTML='<p class="muted"
 <div class="small" style="margin-top:6px"><b>${L.length}</b> card(s) · <b>${pg}</b> A4 page(s)${L.length%10?' · '+(10-L.length%10)+' empty place(s) on the last page':''}</div></div>
 <div class="row" style="gap:6px"><button class="btn grow" id="pc_pdf">📄 PDF (${L.length})</button><button class="btn sec grow" id="pc_pr">🖨 Print</button></div>`;
  $('#pc_q').oninput=e=>{PCQ.q=e.target.value;const p=e.target.selectionStart;viewPcd();const n=$('#pc_q');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
- const dn=x=>tc(x.name).split(' ')[0]+(x.gender==='F'||x.g==='F'?' Madam':x.gender==='M'||x.g==='M'?' Sir':'');
+ const fnm=x=>tc(x.name).trim().split(/\s+/)[0],FC={};St.forEach(([i,x])=>{const k=fnm(x).toLowerCase();FC[k]=(FC[k]||0)+1});
+ const dn=x=>{const w=tc(x.name).trim().split(/\s+/),f=w[0],ln=w.slice(1).filter(t=>/^[A-Za-z]/.test(t)).pop();return f+(FC[f.toLowerCase()]>1&&ln?' '+ln[0].toUpperCase()+'.':'')+(x.gender==='F'||x.g==='F'?' Madam':x.gender==='M'||x.g==='M'?' Sir':'')};
  v.querySelectorAll('[data-pcs]').forEach(c=>c.onchange=()=>{const id=c.dataset.pcs;if(c.checked){PCQ.sel[id]=1;if(!PCQ.nm[id])PCQ.nm[id]=dn(S.staff[id]);if(!PCQ.cp[id])PCQ.cp[id]=1}else delete PCQ.sel[id];viewPcd()});
  v.querySelectorAll('[data-pcn]').forEach(i=>i.onchange=()=>{PCQ.nm[i.dataset.pcn]=i.value;viewPcd()});
  v.querySelectorAll('[data-pcc]').forEach(i=>i.onchange=()=>{PCQ.cp[i.dataset.pcc]=Math.max(1,Math.min(50,+i.value.replace(/\D/g,'')||1));viewPcd()});
