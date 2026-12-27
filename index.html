@@ -11773,11 +11773,21 @@ async function vqFill(h){h=String(h);if(h.indexOf('data-vqk="')<0)return h;if(!S
  for(const k of ks){let ok=false;try{ok=!!VQM[k]&&await vqMake(k)}catch(e){ok=false}
   if(ok)h=h.split(`data-vqk="${k}" src=""`).join(`data-vqk="${k}" src="${VQM[k].img}"`).split('{{VQC:'+k+'}}').join(vqFmt(VQM[k].code));
   else h=h.replace(new RegExp('<div data-vqb="'+k+'"[\\s\\S]*?</div></div>','g'),'')}return h}
-async function vqPages(pg){if(!pg||!pg.some(p=>String(p).indexOf('data-vqk="')>=0))return pg;const out=[];for(const p of pg){const f=await vqFill(p);out.push(Object.assign(new String(f),{ls:p.ls,mm:p.mm}))}return out}
+// v711: QR is optional — ask before a document with an unfilled QR box is made (one ask per batch; the answer is kept 2 minutes per document so preview → PDF asks once)
+const vqOpen=h=>[...new Set([...String(h).matchAll(/data-vqk="(vq[a-z0-9]+)" src=""/g)].map(m=>m[1]))];
+const vqStrip=h=>String(h).replace(/<div data-vqb="vq[a-z0-9]+"[\s\S]*?<\/div><\/div>/g,'');
+function vqAskDlg(ks){return new Promise(res=>{const m0=(VQM[ks[0]]||{}).meta||{},nm=m0.k||'दस्तावेज़',w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Arial,sans-serif';
+ w.innerHTML=`<div style="background:#fff;border-radius:14px;padding:16px;max-width:380px;width:100%;box-shadow:0 6px 24px #0005"><div style="text-align:center"><img src="${LOGO}" style="height:40px;max-width:90%"></div><div style="font-weight:800;font-size:17px;margin:10px 0 4px">🔐 QR लगाना है?</div><div style="font-size:13px;color:#334155">${esc(nm)}${ks.length>1?' — '+ks.length+' दस्तावेज़':m0.n?' — '+esc(m0.n):''}</div><div style="font-size:12px;color:#475569;margin:6px 0 12px">QR से कोई भी मोबाइल से जाँच सकता है कि दस्तावेज़ असली है. बिना QR के भी दस्तावेज़ पहले जैसा ही बनेगा.</div><div style="display:flex;gap:8px"><button data-q="y" style="flex:1;background:#1e40af;color:#fff;border:0;border-radius:10px;padding:12px 6px;font-weight:700;font-size:14px">✔ QR के साथ</button><button data-q="n" style="flex:1;background:#e2e8f0;color:#111;border:0;border-radius:10px;padding:12px 6px;font-weight:700;font-size:14px">✖ बिना QR</button></div><button data-q="c" style="display:block;margin:10px auto 0;background:none;border:0;color:#64748b;font-size:13px">Cancel</button></div>`;
+ document.body.appendChild(w);w.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{w.remove();res(b.dataset.q)})})}
+async function vqDecide(hs){if(!S.me)return 'n';const ks=[...new Set(hs.flatMap(vqOpen))].filter(k=>VQM[k]);if(!ks.length)return 'y';const now=Date.now(),fresh=k=>VQM[k].dec&&now-VQM[k].dt<120000;
+ if(ks.every(fresh)){const d=VQM[ks[0]].dec;if(ks.every(k=>VQM[k].dec===d))return d}
+ const a=await vqAskDlg(ks);if(a==='c')return null;ks.forEach(k=>{VQM[k].dec=a;VQM[k].dt=Date.now()});return a}
+async function vqApply(h,d){return d==='y'?vqFill(h):vqStrip(h)}
+async function vqPages(pg){if(!pg||!pg.some(p=>vqOpen(p).length))return pg;const d=await vqDecide(pg.map(String));if(d===null)return null;const out=[];for(const p of pg){const f=await vqApply(p,d);out.push(Object.assign(new String(f),{ls:p.ls,mm:p.mm}))}return out}
 // hook the output paths (html → PDF / print / preview) so every page that carries a QR box gets its code first
-(function(){const wrapP=(n,i)=>{const f=window[n];if(typeof f!=='function')return;window[n]=async function(){const a=[...arguments];try{a[i]=await vqPages(a[i])}catch(e){}return f.apply(this,a)}};
+(function(){const wrapP=(n,i)=>{const f=window[n];if(typeof f!=='function')return;window[n]=async function(){const a=[...arguments];try{const r=await vqPages(a[i]);if(r===null){try{unbusy()}catch(e){}toast('Cancelled');return false}a[i]=r}catch(e){}return f.apply(this,a)}};
  wrapP('pdfPages',0);wrapP('printPages',0);wrapP('pvAsk',1);
- const fb=window.fdRecBlob;if(typeof fb==='function')window.fdRecBlob=async function(h){try{h=await vqFill(h)}catch(e){}return fb.apply(this,[h].concat([...arguments].slice(1)))}})();
+ const fb=window.fdRecBlob;if(typeof fb==='function')window.fdRecBlob=async function(h){try{if(vqOpen(h).length){const d=await vqDecide([String(h)]);h=await vqApply(h,d===null?'n':d)}}catch(e){}return fb.apply(this,[h].concat([...arguments].slice(1)))}})();
 // ---- public page: ?v=CODE (no login)
 async function vqPublic(code){document.title='Document check';const root=document.createElement('div');root.style.cssText='position:fixed;inset:0;z-index:99999;background:#eef2f8;overflow:auto;padding:14px 10px 40px;font-family:Arial,sans-serif';document.body.appendChild(root);
  const card=(head,col,bg,body)=>root.innerHTML=`<div style="max-width:440px;margin:10px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px #0002"><div style="background:#1e3a8a;padding:9px;text-align:center"><img src="${LOGO}" style="height:56px;background:#fff;border-radius:6px;padding:3px;max-width:92%"></div><div style="background:${bg};color:${col};text-align:center;padding:16px 10px;font-weight:800;font-size:22px">${head}</div><div style="padding:12px 16px 16px;font-size:15px;line-height:1.8;color:#111">${body}</div></div>`;
@@ -13451,7 +13461,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v710';
+const APP_BUILD='due-v711';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
