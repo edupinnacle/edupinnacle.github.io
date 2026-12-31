@@ -711,7 +711,7 @@ function subAll(){clearSubs(unsubs);XL.loaded=new Set();XL.extraTh=new Set();con
  if(all)unsubs.push(S.db.collection('contacts').onSnapshot(sn=>{S.contacts={};sn.docs.forEach(d=>S.contacts[d.id]=d.data());refresh()},()=>{}));
  if(isAdmin()||(S.me&&S.me.cat==='acct'))unsubs.push(S.db.collection('dclose').onSnapshot(sn=>{S.dcl={};sn.docs.forEach(d=>S.dcl[d.id]=d.data());refresh()},()=>{}));
  if(isAdmin()||(S.me&&S.me.cat==='acct'))unsubs.push(S.db.collection('priv').onSnapshot(sn=>{S.priv={};sn.docs.forEach(d=>S.priv[d.id]=d.data());refresh()},()=>{}));
- ['sib','dupok','design','villages','bus','gok','tasks','feesys','exam','susp','bexam','rollfmt','routes','lead','lh','rank','stoplinks','rextra','dprot','moncfg','ttab','pfb','attcal','syl','sigs','navmap','navlab','tform','fleet','markspub','shortlinks','feeph','rcpt','nfr','clsnames'].forEach(k=>unsubs.push(S.db.doc('meta/'+k).onSnapshot(sn=>{S.meta[k]=sn.exists?sn.data():null;if(k==='sib'||k==='gok')DP.dirty=true;refresh()},()=>{})));
+ ['sib','dupok','design','villages','bus','gok','tasks','feesys','exam','susp','bexam','rollfmt','routes','lead','lh','rank','stoplinks','rextra','dprot','moncfg','ttab','pfb','attcal','syl','sigs','navmap','navlab','tform','fleet','markspub','shortlinks','feeph','rcpt','nfr','clsnames','certno'].forEach(k=>unsubs.push(S.db.doc('meta/'+k).onSnapshot(sn=>{S.meta[k]=sn.exists?sn.data():null;if(k==='sib'||k==='gok')DP.dirty=true;refresh()},()=>{})));
  unsubs.push(S.db.collection('staff').onSnapshot(sn=>{S.staff={};sn.docs.forEach(d=>S.staff[d.id]=d.data());syncMe();refresh();try{mlSoon()}catch(e){}},onErr));
  unsubs.push(S.db.doc('meta/backup').onSnapshot(sn=>{S.meta.backup=sn.exists?sn.data():null;renderBars()},onErr));
  if(isAdmin()){unsubs.push(sc('activity','activity'));unsubs.push(sc('admins','admins'));purgeBin()}}
@@ -10776,6 +10776,7 @@ function ctDraft(type,s){const sess=ctSess(),sl=ctSal(s),nx=ctNextNo(type,sess);
   if(type==='fe'){const bus=!s.nobus&&s.village?ctBus(sess,s.village):0;if(bus)items.push({n:'Transport Fee ('+vu(s.village)+')',a:bus});if(s.rte){d.waive=true;items=items.map(x=>({n:x.n,a:0}))}}
   if(!items.length)items=[{n:'Tuition Fee',a:0}];d.items=items}
  if(CTX[type]&&CTX[type].init&&!ctStf(type))CTX[type].init(d,s);
+ {const N=S.meta.certno||{};d.rec=N.rec||'';d.reg=N.reg||'';d.prec=false;d.preg=false}
  return d}
 function ctCss(){return `.cf{width:794px;height:1123px;box-sizing:border-box;background:#fff;color:#1b2b4b;padding:30px 44px;position:relative;font-family:Hind,'Noto Sans Devanagari',Arial,sans-serif;border:2px solid #12306e;overflow:hidden}
 .cf .cfb{position:absolute;left:8px;top:8px;right:8px;bottom:8px;border:1px solid #c8962e;border-radius:18px;pointer-events:none}
@@ -10853,6 +10854,7 @@ const CTX={
   b:d=>{const a=Math.round(+String(d.amt).replace(/[^\d.]/g,'')||0);return ctB('Salary Certificate',`This is to certify that <b>${esc(d.sal)} ${esc(d.name)}</b> is working in ${ctSchN} as <b>${esc(d.cls)}</b> since <b>${ctD(d.join)}</b>. ${ctPr(d)[3].replace(/^./,c=>c.toUpperCase())} present monthly salary is <b>₹ ${ctMoney(a)}</b> (Rupees ${esc(ctWords(a))} Only).${ctPu(d)}`)}}};
 function ctStaffList(){return Object.entries(S.staff||{}).filter(([id,x])=>id!=='admin'&&x&&x.name&&x.cat!=='admin').map(([id,x])=>({id,name:x.name,gender:x.gender||'',hire:x.hire||'',off:!!x.off,desig:(typeof desigAllTxt==='function'&&desigAllTxt(x))||catLabel(x.cat)||'Staff'})).sort((a,b)=>(a.off-b.off)||String(a.name).localeCompare(String(b.name)))}
 function ctDraftT(type,p){const d=ctDraft(type,{id:p.id,name:p.name,gender:p.gender,cls:p.desig});d.sal=p.gender==='F'?'Ms.':'Mr.';d.rel='';d.father='';d.cls=p.desig||'Staff';d.idn=p.id;if(CTX[type].init)CTX[type].init(d,p);return d}
+function ctNoLine(d){const a=[];if(d.prec&&String(d.rec||'').trim())a.push('Recognition No.: <b>'+esc(d.rec)+'</b>');if(d.preg&&String(d.reg||'').trim())a.push('Registration No.: <b>'+esc(d.reg)+'</b>');return a.length?`<div style="text-align:center;font:13px Arial,sans-serif;color:#12306e;margin:-8px 0 12px">${a.join(' &nbsp;·&nbsp; ')}</div>`:''}
 function ctHTML(d){if(d.type==='pb')return pbHTML(d);const T=CTYPES[d.type],who=`${d.sal?esc(d.sal)+' ':''}<span class="v">${esc(d.name)}</span>, ${esc(d.rel)} <span class="v">${esc(d.father)}</span>`;
  const total=(d.items||[]).reduce((a,x)=>a+(+x.a||0),0);let body='';
  if(CTX[d.type])body=CTX[d.type].b(d);else if(d.type==='sc'){const g=d.g||'',P=g==='F'?['Her','She']:g==='M'?['His','He']:['The student\'s','The student'],dm=String(d.dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/),dd=dm?dm[3]+'/'+dm[2]+'/'+dm[1]:esc(d.dob||''),bus=+d.bus||0;
@@ -10865,7 +10867,7 @@ function ctHTML(d){if(d.type==='pb')return pbHTML(d);const T=CTYPES[d.type],who=
  else{const tbl=`<table><tr><th style="width:56px">S.No.</th><th>Particulars</th><th class="r" style="width:150px">${d.type==='fe'?'Yearly amount':'Amount paid'} (₹)</th></tr>${(d.items||[]).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td class="r">${ctMoney(x.a)}</td></tr>`).join('')}<tr class="tt2"><td colspan="2" class="r">Total</td><td class="r">${ctMoney(total)}</td></tr></table><div class="wd">Amount in words: <span class="v">Rupees ${esc(ctWords(total))} Only</span></div>`;
   body=d.type==='fc'?`This is to certify that ${who}, a student of Grade <span class="v">${esc(d.cls)}</span> (Student ID <span class="v">${esc(d.idn)}</span>) of this school, has paid the following fees for the Academic Session <span class="v">${esc(d.sess)}</span>.${tbl}`
    :`This is to certify that the fees of this school for Grade <span class="v">${esc(baseOf(d.cls))}</span>, Academic Session <span class="v">${esc(d.sess)}</span>, are as given below. This estimate is given for ${who} (Student ID <span class="v">${esc(d.idn)}</span>).${tbl}<div class="nt">${d.waive?'No fee is payable for this student. ':''}This is an estimate for the full year, not a receipt. Fees may change as decided by the school management.</div>`}
- return `<div class="cf"><i class="cfb"></i><div class="hd"><img src="${LOGO}"></div><div class="tt"><b>${T.t}</b></div><div class="rl"></div>
+ return `<div class="cf"><i class="cfb"></i><div class="hd"><img src="${LOGO}"></div><div class="tt"><b>${T.t}</b></div><div class="rl"></div>${ctNoLine(d)}
 <div class="mt"><span>No.: <b>${esc(d.no)}</b></span><span>Date: <b>${esc(fmtDate(d.date))}</b></span></div><div class="bd">${body}</div>
 <div class="sg">${vqBox({k:T.n,no:d.no,n:d.name,c:d.cls,dt:d.date,ref:'cert',code:d.vq||'',onCode:c=>{d.vq=c}},92)}<div style="display:flex;align-items:flex-end;gap:4px;margin-left:auto"><div class="s"><img src="${sigSrc(normDesign((S.meta.design||{}).master))}"><div class="ln">Principal</div></div></div></div>
 <div class="ft"><i></i><b>An Educational Revolution</b><i></i></div></div>`}
@@ -10896,7 +10898,10 @@ function ctForm(d){const ov=document.createElement('div');ov.id='ct_ov';ov.style
   const row=(k,l,t)=>`<label class="f" style="margin-top:6px">${l}</label><input type="${t||'text'}" data-k="${k}" value="${esc(d[k]||'')}">`;
   ov.innerHTML=`<style>${ctCss()}.ctw{margin:8px auto;box-shadow:0 1px 8px #0004;width:${w}px;height:${1123*z}px;overflow:hidden}.ctw .cf{transform:scale(${z});transform-origin:0 0}</style>
 <div style="background:#fff;padding:10px;border-bottom:1px solid #ccd;position:sticky;top:0;z-index:3"><div class="row"><b class="grow">${esc(T.n)}</b><button class="btn sec sm" id="ct_x">✕ Close</button></div></div>
-<div class="box" style="margin:8px"><div class="row"><div class="grow">${row('no','Certificate no.')}</div><div class="grow">${row('date','Date','date')}</div></div>
+<div class="box" style="margin:8px"><div class="row"><div class="grow">${row('no','Certificate no.')}</div><div class="grow">${row('date','Date','date')}</div></div>${d.type==='pb'?'':`<div style="background:#f1f5f9;border-radius:8px;padding:6px 8px;margin-top:8px"><b class="small">School numbers (print only if ticked)</b>
+<label class="row small" style="gap:6px;margin-top:4px"><input type="checkbox" data-kc="prec" ${d.prec?'checked':''}><span>Print Recognition No.</span></label>${row('rec','Recognition No. (मान्यता क्रमांक)')}
+<label class="row small" style="gap:6px;margin-top:6px"><input type="checkbox" data-kc="preg" ${d.preg?'checked':''}><span>Print Registration No.</span></label>${row('reg','Registration No. (पंजीयन क्रमांक)')}
+${isAdmin()?'<button class="btn sec sm" id="ct_nsv" style="margin-top:6px">💾 Save these numbers for all certificates</button>':''}</div>`}
 ${ctStf(d.type)?`<div class="row"><div style="width:90px"><label class="f" style="margin-top:6px">Title</label><select data-k="sal">${['Mr.','Ms.','Mrs.'].map(x=>`<option ${d.sal===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="grow">${row('name','Staff name')}</div></div>${row('cls','Designation')}`:`<div class="row"><div style="width:90px;${ctStu(d.type)?'display:none':''}"><label class="f" style="margin-top:6px">Title</label><select data-k="sal">${['','Master','Miss','Mr.','Ms.'].map(x=>`<option ${d.sal===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="grow">${row('name','Student name')}</div></div>
 <div class="row"><div style="width:90px"><label class="f" style="margin-top:6px">Relation</label><select data-k="rel">${['S/o','D/o','Child of'].map(x=>`<option ${d.rel===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="grow">${row('father','Father\'s name')}</div></div>
 <div class="row"><div class="grow">${row('cls','Grade')}</div><div class="grow">${row('sess','Session')}</div></div>${row('idn','Student ID')}`}
@@ -10911,6 +10916,8 @@ ${ctStf(d.type)?CTX[d.type].f(row,d):ctStu(d.type)?row('village','Village')+row(
   ov.querySelector('#ct_x').onclick=()=>ov.remove();
   const pv=()=>{ov.querySelector('#ct_pv').innerHTML=ctHTML(d)};
   ov.querySelectorAll('[data-k]').forEach(e=>e.oninput=e.onchange=()=>{d[e.dataset.k]=e.value;pv()});if(CTX[d.type]&&CTX[d.type].bind)CTX[d.type].bind(ov,d,render);
+  ov.querySelectorAll('[data-kc]').forEach(e=>e.onchange=()=>{d[e.dataset.kc]=e.checked;pv()});
+  {const nb=ov.querySelector('#ct_nsv');if(nb)nb.onclick=async()=>{const x={rec:String(d.rec||'').trim(),reg:String(d.reg||'').trim(),at:Date.now(),by:S.me.id};busy('Saving…');try{await save(()=>S.db.doc('meta/certno').set(x));S.meta.certno=x;unbusy();toast('Saved ✔ — these numbers will come on every new certificate (print only when ticked).',5000)}catch(e){unbusy();toast(errMsg(e),6000)}}}
   ov.querySelectorAll('[data-it]').forEach(e=>e.oninput=()=>{const x=d.items[+e.dataset.i];if(e.dataset.it==='n')x.n=e.value;else x.a=+e.value||0;pv()});
   ov.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{d.items.splice(+b.dataset.rm,1);render()});
   if(ov.querySelector('#ct_add'))ov.querySelector('#ct_add').onclick=()=>{d.items.push({n:'',a:0});render()};
@@ -13769,7 +13776,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v721';
+const APP_BUILD='due-v722';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
