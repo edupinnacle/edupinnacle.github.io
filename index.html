@@ -10746,8 +10746,9 @@ const CTYPES={fc:{n:'Fee Certificate',t:'FEE CERTIFICATE',d:'Fees actually paid 
  ex:{n:'Experience Certificate',g:'t',t:'EXPERIENCE CERTIFICATE',d:'अनुभव प्रमाण पत्र — for staff who worked in the school.'},
  rl:{n:'Relieving Letter',g:'t',t:'RELIEVING LETTER',d:'कार्यमुक्ति पत्र — for staff leaving the school.'},
  sl:{n:'Salary Certificate',g:'t',t:'SALARY CERTIFICATE',d:'वेतन प्रमाण पत्र — present monthly salary (for bank loan, rent).'},
+ ad:{n:'Aadhaar Enrolment / Update (आधार प्रमाण पत्र)',t:'AADHAAR',d:'UIDAI का सरकारी फ़ॉर्मेट "Certificate for Aadhaar Enrolment/ Update" — सादा A4, बिना letterhead, बच्चे की फ़ोटो के साथ। 3 महीने मान्य।'},
  pb:{n:'Palanhar (पालनहार)',t:'PALANHAR',d:'पालनहार योजना का परिशिष्ट-ब: "विद्यालय में अध्ययनरत होने का प्रमाण पत्र". Choose the child and all details fill themselves; the Anganwadi form below is printed blank.'}};
-const ctStu=t=>['sc','bf','ch','tc','pb','db','at','nd','noc','sp','mr','pv','md'].includes(t);
+const ctStu=t=>['sc','bf','ch','tc','pb','ad','db','at','nd','noc','sp','mr','pv','md'].includes(t);
 const ctSt=c=>(c&&c.st)||'Issued';
 const ctEvT=c=>{const e=(c&&c.ev)||{},a=[];if(e.wa||e.em)a.push('Sent');else if(e.pdf)a.push('PDF saved');if(e.pr)a.push('Printed');if(e.conv)a.push('Invoice ✔');return a};
 const ctAllowed=()=>isAdmin()||(S.me&&S.me.cat==='acct');
@@ -10763,7 +10764,7 @@ function ctRates(sess,cls){const d=ctFeeDoc();return(((d.sess||{})[sess]||{}).cl
 function fdRateChk(s){const r=ctRates(ctSess(),s.cls);if(!r||!r.reduce((a,i)=>a+(+i.a||0),0))return 'The SLFC fee rate for '+baseOf(s.cls)+' is not filled for '+ctSess()+'. No receipt can be made until it is entered in Fees › School fee structure.';return ''}
 function ctBus(sess,village){const d=ctFeeDoc();const m=((d.sess||{})[sess]||{}).bus||{};return +m[vu(village)]||0}
 function ctSal(s){return s.gender==='F'?{sal:'Miss',rel:'D/o'}:s.gender==='M'?{sal:'Master',rel:'S/o'}:{sal:'',rel:'Child of'}}
-function ctNextNo(type,sess){let mx=0;Object.values(S.certs||{}).forEach(c=>{if(c.type===type&&c.sess===sess&&c.n>mx)mx=c.n});const code={fc:'FC',sc:'SC',fe:'FE',bf:'BF',ch:'CH',tc:'TC',pb:'PB',db:'DB',at:'AT',nd:'ND',noc:'NOC',sp:'SP',mr:'MR',pv:'PV',md:'MD',ex:'EX',rl:'RL',sl:'SL'}[type]||String(type).toUpperCase();return{n:mx+1,no:`RIS/${code}/${sess}/${String(mx+1).padStart(4,'0')}`}}
+function ctNextNo(type,sess){let mx=0;Object.values(S.certs||{}).forEach(c=>{if(c.type===type&&c.sess===sess&&c.n>mx)mx=c.n});const code={fc:'FC',sc:'SC',fe:'FE',bf:'BF',ch:'CH',tc:'TC',pb:'PB',ad:'AD',db:'DB',at:'AT',nd:'ND',noc:'NOC',sp:'SP',mr:'MR',pv:'PV',md:'MD',ex:'EX',rl:'RL',sl:'SL'}[type]||String(type).toUpperCase();return{n:mx+1,no:`RIS/${code}/${sess}/${String(mx+1).padStart(4,'0')}`}}
 function ctDraft(type,s){const sess=ctSess(),sl=ctSal(s),nx=ctNextNo(type,sess);
  const d={type,sid:s.id,sess,no:nx.no,n:nx.n,date:today(),sal:sl.sal,name:s.name||'',rel:sl.rel,father:s.father||'',cls:s.cls,idn:s.id,dob:(S.priv[s.id]||{}).dob||'',items:[],rte:!!s.rte,waive:false};
  if(type==='sc'){d.sal='';d.g=s.gender||'';d.village=vu(s.village||'');d.sr=String(s.sr||'');const r=ctRates(sess,s.cls)||[];d.fee=r.reduce((a,x)=>a+(+x.a||0),0)||'';d.bus=(!s.nobus&&s.village)?(ctBus(sess,s.village)||0):0;if(s.rte)d.fee=0}
@@ -10792,7 +10793,7 @@ function ctCss(){return `.cf{width:794px;height:1123px;box-sizing:border-box;bac
 .cf .sg .s{width:210px;text-align:center}.cf .sg img{height:56px;display:block;margin:0 auto 2px}.cf .sg .ln{border-top:1.5px solid #12306e;padding-top:4px;font-weight:700;color:#12306e}
 .cf .seal{width:104px;height:104px;border:2px dashed #c8962e;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#c8962e;font:12px Arial;text-align:center}
 .cf .ft{position:absolute;left:44px;right:44px;bottom:30px;display:flex;align-items:center;gap:12px}.cf .ft i{flex:1;height:3px;background:linear-gradient(90deg,#12306e,#c8962e)}.cf .ft b{font:italic 700 17px Arial;color:#12306e}
-${PB_CSS}`}
+${PB_CSS}${UIA_CSS}`}
 const PB_SCH='Radiant International School, Kharsan, Tehsil Vallabhnagar, Udaipur',PB_ADR='Kharsan, Tehsil Vallabhnagar, Udaipur (Raj.)',PB_PR='Ajaypal Singh Sarangdevot (Principal)',PB_PH='9783614377';
 function pbHTML(d){const dm=String(d.dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/),dob=dm?dm[3]+'/'+dm[2]+'/'+dm[1]:esc(d.dob||''),ad=/^\d{4}-\d{2}-\d{2}$/.test(String(d.adm||''))?fmtDate(d.adm):String(d.adm||''),g=d.g==='F'?'बालिका':d.g==='M'?'बालक':'',par=[d.father,d.mother].filter(x=>String(x||'').trim()).map(esc).join(' / ');
  const e7='<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>',e6='<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>',dt=t=>`<span class="dt">${t||''}</span>`;
@@ -10852,10 +10853,51 @@ const CTX={
   f:r=>r('join','Working since','date')+'<button class="btn sec sm" id="ct_sf" style="margin-top:8px">💰 Fill salary from Staff Salary</button>'+r('amt','Monthly salary ₹')+r('purpose','Purpose (optional) — e.g. bank loan'),
   bind:(ov,d,render)=>{const b=ov.querySelector('#ct_sf');if(b)b.onclick=async()=>{busy('Reading the salary…',true);try{SLY.ld=false;await salLoad();if(BX.c){unbusy();return}unbusy();const a=salNum((SLY.cfg.amt||{})[d.sid]);if(!a)return toast('No salary is saved for this staff in Staff Salary. Type it.',5000);d.amt=String(a);render()}catch(e){unbusy();toast(errMsg(e),6000)}}},
   b:d=>{const a=Math.round(+String(d.amt).replace(/[^\d.]/g,'')||0);return ctB('Salary Certificate',`This is to certify that <b>${esc(d.sal)} ${esc(d.name)}</b> is working in ${ctSchN} as <b>${esc(d.cls)}</b> since <b>${ctD(d.join)}</b>. ${ctPr(d)[3].replace(/^./,c=>c.toUpperCase())} present monthly salary is <b>₹ ${ctMoney(a)}</b> (Rupees ${esc(ctWords(a))} Only).${ctPu(d)}`)}}};
+// ---------- v723: UIDAI "Certificate for Aadhaar Enrolment/ Update" (official format, plain A4, no letterhead, no QR)
+const UIA_CSS=`.ad{width:794px;height:1123px;box-sizing:border-box;padding:26px 36px;background:#fff;color:#000;font:12px Arial,sans-serif;position:relative}
+.ad .hd{background:#dc1c3c;color:#fff;text-align:center;font-weight:700;font-size:14px;padding:3px}.ad .r{display:flex;align-items:center;margin:3px 0}
+.ad .l{width:168px;font-weight:700;font-size:12.5px}.ad .l small{font-weight:400;font-size:10px}.ad .bx{display:inline-flex;border:1px solid #333;height:23px}
+.ad .bx i{font:700 15px 'Courier New',monospace;display:flex;align-items:center;justify-content:center;border-right:1px dashed #999;font-style:normal;color:#0b2a7a}.ad .bx i:last-child{border-right:0}
+.ad .ck{margin-right:18px;display:inline-flex;align-items:center;gap:5px}.ad .ck b{display:inline-flex;width:14px;height:14px;border:1px solid #333;align-items:center;justify-content:center;color:#0b2a7a;font-size:12px}
+.ad .ph{width:140px;height:185px;border:1px solid #333;text-align:center;font-size:10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ad .ph img{width:132px;height:170px;object-fit:cover;display:block}.ad .sg{border:1px solid #333;font-size:10.5px;text-align:center;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;box-sizing:border-box}
+.ad .cl div{margin:4px 0;display:flex;align-items:center;gap:6px}`;
+function adBx(t,n,w){t=String(t||'').toUpperCase();w=w||22;let h='';for(let i=0;i<n;i++){const c=i<t.length?t[i]:'';h+=`<i style="width:${w}px">${c===' '?'&nbsp;':esc(c)}</i>`}return `<span class="bx">${h}</span>`}
+function adSplit(t,n){t=String(t||'').toUpperCase().replace(/\s+/g,' ').trim();if(t.length<=n)return [t,''];let k=t.lastIndexOf(' ',n);if(k<1)k=n;return [t.slice(0,k).trim(),t.slice(k).trim().slice(0,n)]}
+function adHTML(d){const R=(l,t,n,w,sub)=>`<div class="r"><div class="l">${l}${sub?'<br><small>'+sub+'</small>':''}</div>${adBx(t,n,w)}</div>`,E=`<div class="r"><div class="l"></div>`;
+ const dm=String(d.dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/)||[],im=String(d.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/)||[];
+ const D3=m=>`${adBx(m[3],2)} ${adBx(m[2],2)} ${adBx(m[1],4)}`,C=(on,l)=>`<span class="ck"><b>${on?'✔':''}</b>${l}</span>`;
+ const up=d.mode==='u',nm=adSplit(d.name,20),ad1=adSplit(d.cad1,25);
+ const ph=d.pph&&d.ph?`<img src="${d.ph}">`:`<div style="padding:6px">Resident’s Recent<br>Colour Photograph<br><b>3.5cm x 4.5 cm</b><br><br>Cross Signed and<br>Cross Stamped<br>by the Certifier.<br><br><b>NB:</b> DO NOT<br>OVERLAP WITH<br>TEXT BOXES</div>`;
+ const T=[[0,'Gazetted Officer - Group A'],[0,'Village Panchayat Head or Mukhiya'],[0,'Gazetted Officer - Group B'],[0,'MP/ MLA/ MLC/ Muncipal Councilor'],[0,'Tehsildar'],[1,'Head of Recognized Educational Institution'],[0,'Superintendent/ Warden/ Matron/ Head of Institution<br>of Recognized shelter homes/ Orphanages']];
+ return `<div class="ad"><div class="hd">CERTIFICATE FOR AADHAAR ENROLMENT/ UPDATE</div>
+<div style="display:flex;justify-content:space-between;margin:4px 2px"><div><i>Instructions</i><b>: All details to be filled in Block Letters</b><br><i>To be printed on plain A4 paper size &nbsp; &nbsp; &nbsp; &nbsp; Not required to print on letter head</i></div><div style="text-align:right"><i>(To be valid for 3 months from date of issue)</i><br>${D3(im)}</div></div>
+<div class="hd">Resident’s Details</div><div style="margin:5px 0 5px 168px">${C(1,'Resident')}${C(0,'Non-Resident Indian (NRI)')}${C(!up,'New Enrolment')}${C(up,'Update Request')}</div>
+${R('Aadhaar Number:',up?String(d.aad||'').replace(/\D/g,''):'',12,22,'(For update only)')}${R('Full Name:',nm[0],20)}${E}${adBx(nm[1],20)}</div>
+${R('C/o:',d.father,20)}${R('House No./ Bldg./ Apt:',d.house,20)}${R('Street/ Road/ Lane:',d.street,20)}${R('Landmark:',d.land,20)}${R('Area/ Locality/ Sector:',d.area,20)}
+${R('Village/ Town/ City:',d.village,20)}${R('Post Office:',d.po,20)}
+<div style="display:flex;gap:8px;align-items:flex-end"><div style="flex:1">${R('District:',d.dist,15)}${R('State:',d.state,15)}${E}${adBx('',8)}</div>${R('PIN Code:',String(d.pin||'').replace(/\D/g,''),6)}
+<div class="r"><div class="l">Date of Birth:</div>${D3(dm)}</div></div><div class="sg" style="width:160px;height:80px">Signature of the Resident/<br>Thumb/ Finger Impression</div><div class="ph">${ph}</div></div>
+<div class="hd" style="margin-top:10px">Certifier’s Details &nbsp;(To be filled by the certifier Only)</div>
+${R('Name of the Certifier:',d.cname,25,19)}${R('Designation:',d.cdes,25,19)}${R('Address:',ad1[0],25,19)}${E}${adBx(ad1[1],25,19)}</div>${R('Contact Number:',String(d.cph||'').replace(/\D/g,''),12)}
+<div style="font-weight:700;margin-top:8px">I hereby certify above mentioned &nbsp;details of the resident <i style="font-weight:400;font-size:10px">(Tick appropriate box below)</i></div>
+<div style="display:flex;gap:8px;align-items:flex-end"><div class="cl" style="flex:1">${T.map(x=>`<div>${C(x[0],x[1])}</div>`).join('')}</div><div class="sg" style="width:170px;height:110px">Signature of the Certifier</div><div class="sg" style="width:180px;height:160px">Stamp of the Certifier</div></div>
+<div style="position:absolute;left:36px;right:36px;bottom:22px;font-size:8.5px">NOTE: This format is applicable for POI documents at SI. Nos. 17, 20, 21, 22, 31 &amp; 32; POA documents at SI. Nos. 23, 24, 37, 38, 44 &amp; 45; POR documents at SI. Nos. 13 &amp; 14 DOB documents at SI. Nos. 4, 5, 14 &amp; 15 of Schedule II of the Aadhaar (Enrolment and Update) Regulations, 2016, as amended from time to time.</div></div>`}
+CTX.ad={req:[['father','Father\'s name (C/o)'],['village','Village'],['dob','Date of birth']],
+ init:d=>{const N=S.meta.certno||{};d.mode='n';d.aad='';d.house='';d.street='';d.land='';d.area='';d.po=N.po||'';d.pin=N.pin||'';d.dist='Udaipur';d.state='Rajasthan';d.cname='Ajaypal Singh Sarangdevot';d.cdes='Principal';d.cad1='Radiant Intl. School, Kharsan, Udaipur (Raj.)';d.cph='9783614377';d.pph=true;d.ph=''},
+ f:(r,d)=>`<label class="f" style="margin-top:6px">Type</label><select data-k="mode"><option value="n" ${d.mode!=='u'?'selected':''}>New Enrolment (नया आधार)</option><option value="u" ${d.mode==='u'?'selected':''}>Update Request (आधार में सुधार)</option></select>`+(d.mode==='u'?r('aad','Aadhaar number (12 digits)'):'')+
+  r('house','House No. (optional)')+r('street','Street / Road (optional)')+r('land','Landmark (optional)')+r('area','Area / Locality (optional)')+r('po','Post Office')+r('pin','PIN Code')+
+  (isAdmin()?'<button class="btn sec sm" id="ct_adsv" style="margin-top:6px">💾 Save Post Office & PIN for next time</button>':'')+r('dist','District')+r('state','State')+
+  `<label class="row small" style="gap:6px;margin-top:8px"><input type="checkbox" id="ct_pph" ${d.pph?'checked':''}><span>Print the child’s photo ${d.ph?'✔ (photo found)':'(no photo in the app — a blank box will print)'}</span></label>`+
+  r('cname','Certifier name')+r('cdes','Designation')+r('cad1','Certifier address')+r('cph','Contact number'),
+ chk:d=>d.mode==='u'&&String(d.aad||'').replace(/\D/g,'').length!==12?'For an Update Request, type the 12-digit Aadhaar number.':String(d.pin||'').replace(/\D/g,'').length&&String(d.pin).replace(/\D/g,'').length!==6?'PIN Code must be 6 digits.':'',
+ bind:(ov,d,render)=>{const m=ov.querySelector('[data-k="mode"]');if(m)m.onchange=()=>{d.mode=m.value;render()};const p=ov.querySelector('#ct_pph');if(p)p.onchange=()=>{d.pph=p.checked;render()};
+  const sv=ov.querySelector('#ct_adsv');if(sv)sv.onclick=async()=>{const x=Object.assign({},S.meta.certno||{},{po:String(d.po||'').trim(),pin:String(d.pin||'').replace(/\D/g,''),at:Date.now(),by:S.me.id});busy('Saving…');try{await save(()=>S.db.doc('meta/certno').set(x));S.meta.certno=x;unbusy();toast('Saved ✔ — Post Office and PIN will fill by themselves next time.',5000)}catch(e){unbusy();toast(errMsg(e),6000)}};
+  if(!d._phl&&d.sid){d._phl=1;fullPhoto(d.sid).then(x=>{if(x){d.ph=x;render()}}).catch(()=>{})}}};
 function ctStaffList(){return Object.entries(S.staff||{}).filter(([id,x])=>id!=='admin'&&x&&x.name&&x.cat!=='admin').map(([id,x])=>({id,name:x.name,gender:x.gender||'',hire:x.hire||'',off:!!x.off,desig:(typeof desigAllTxt==='function'&&desigAllTxt(x))||catLabel(x.cat)||'Staff'})).sort((a,b)=>(a.off-b.off)||String(a.name).localeCompare(String(b.name)))}
 function ctDraftT(type,p){const d=ctDraft(type,{id:p.id,name:p.name,gender:p.gender,cls:p.desig});d.sal=p.gender==='F'?'Ms.':'Mr.';d.rel='';d.father='';d.cls=p.desig||'Staff';d.idn=p.id;if(CTX[type].init)CTX[type].init(d,p);return d}
 function ctNoLine(d){const a=[];if(d.prec&&String(d.rec||'').trim())a.push('Recognition No.: <b>'+esc(d.rec)+'</b>');if(d.preg&&String(d.reg||'').trim())a.push('Registration No.: <b>'+esc(d.reg)+'</b>');return a.length?`<div style="text-align:center;font:13px Arial,sans-serif;color:#12306e;margin:-8px 0 12px">${a.join(' &nbsp;·&nbsp; ')}</div>`:''}
-function ctHTML(d){if(d.type==='pb')return pbHTML(d);const T=CTYPES[d.type],who=`${d.sal?esc(d.sal)+' ':''}<span class="v">${esc(d.name)}</span>, ${esc(d.rel)} <span class="v">${esc(d.father)}</span>`;
+function ctHTML(d){if(d.type==='pb')return pbHTML(d);if(d.type==='ad')return adHTML(d);const T=CTYPES[d.type],who=`${d.sal?esc(d.sal)+' ':''}<span class="v">${esc(d.name)}</span>, ${esc(d.rel)} <span class="v">${esc(d.father)}</span>`;
  const total=(d.items||[]).reduce((a,x)=>a+(+x.a||0),0);let body='';
  if(CTX[d.type])body=CTX[d.type].b(d);else if(d.type==='sc'){const g=d.g||'',P=g==='F'?['Her','She']:g==='M'?['His','He']:['The student\'s','The student'],dm=String(d.dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/),dd=dm?dm[3]+'/'+dm[2]+'/'+dm[1]:esc(d.dob||''),bus=+d.bus||0;
   body=`<div style="text-align:center;margin:0 0 14px"><b style="font:700 22px 'Times New Roman',serif;text-decoration:underline">To whom it may concern</b></div>It is certified that <b style="text-transform:uppercase">${d.sal?esc(d.sal)+' ':''}${esc(d.name)} ${esc(d.rel)} ${esc(d.father)}</b> Village- <b style="text-transform:uppercase">${esc(d.village||'')}</b> is a student of Radiant International Sec. School, Kharsan. ${P[0]} scholar no. is <b>${esc(d.sr||'')}</b>. ${P[0]} DOB is <b>${dd}</b>. ${P[1]} is studying in class <b>${esc(d.cls)}</b> in session <b>${esc(d.sess)}</b>. `}
@@ -10898,7 +10940,7 @@ function ctForm(d){const ov=document.createElement('div');ov.id='ct_ov';ov.style
   const row=(k,l,t)=>`<label class="f" style="margin-top:6px">${l}</label><input type="${t||'text'}" data-k="${k}" value="${esc(d[k]||'')}">`;
   ov.innerHTML=`<style>${ctCss()}.ctw{margin:8px auto;box-shadow:0 1px 8px #0004;width:${w}px;height:${1123*z}px;overflow:hidden}.ctw .cf{transform:scale(${z});transform-origin:0 0}</style>
 <div style="background:#fff;padding:10px;border-bottom:1px solid #ccd;position:sticky;top:0;z-index:3"><div class="row"><b class="grow">${esc(T.n)}</b><button class="btn sec sm" id="ct_x">✕ Close</button></div></div>
-<div class="box" style="margin:8px"><div class="row"><div class="grow">${row('no','Certificate no.')}</div><div class="grow">${row('date','Date','date')}</div></div>${d.type==='pb'?'':`<div style="background:#f1f5f9;border-radius:8px;padding:6px 8px;margin-top:8px"><b class="small">School numbers (print only if ticked)</b>
+<div class="box" style="margin:8px"><div class="row"><div class="grow">${row('no','Certificate no.')}</div><div class="grow">${row('date','Date','date')}</div></div>${d.type==='pb'||d.type==='ad'?'':`<div style="background:#f1f5f9;border-radius:8px;padding:6px 8px;margin-top:8px"><b class="small">School numbers (print only if ticked)</b>
 <label class="row small" style="gap:6px;margin-top:4px"><input type="checkbox" data-kc="prec" ${d.prec?'checked':''}><span>Print Recognition No.</span></label>${row('rec','Recognition No. (मान्यता क्रमांक)')}
 <label class="row small" style="gap:6px;margin-top:6px"><input type="checkbox" data-kc="preg" ${d.preg?'checked':''}><span>Print Registration No.</span></label>${row('reg','Registration No. (पंजीयन क्रमांक)')}
 ${isAdmin()?'<button class="btn sec sm" id="ct_nsv" style="margin-top:6px">💾 Save these numbers for all certificates</button>':''}</div>`}
@@ -13776,7 +13818,7 @@ function viewApl(){const v=$('#view');if(!isAdmin()){v.innerHTML='<p class="mute
  v.querySelectorAll('[data-as]').forEach(i=>i.onchange=()=>{i.checked?APL.sel.add(i.dataset.as):APL.sel.delete(i.dataset.as);viewApl()});
  $('#ap_p').onclick=()=>{L.filter(nOk).forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_a').onclick=()=>{L.forEach(s=>APL.sel.add(s.id));viewApl()};$('#ap_n').onclick=()=>{APL.sel=new Set();viewApl()};
  $('#ap_pv').onclick=()=>{const pg=aplPages(all.filter(s=>APL.sel.has(s.id)));if(!pg.length)return;adPreview(pg,'RIS_Appreciation_Letters')}}
-const APP_BUILD='due-v722';
+const APP_BUILD='due-v723';
 const AC={res:null,busy:false,errs:[]};
 const acColl=['settings','login','staff','classes','meta','thumbs','photos','rte','cinfo','suggest','flags','activity','contacts','priv','vreq','idreq','pwrm','hist','bin','bak','trash','atask','todo','cert','feerate','stock','recov','xcls','xph','secret','survey','sref','steam','admission','xreq','tmr'];
 const acFeat=[['Stock & orders','viewStock'],['Fee recovery (left students)','viewRecov'],['Extra classes','viewXcls'],['Check & correct (teachers)','viewCheck'],['Fee System link','viewFeeSys'],['✏ quick fix in lists','qfix'],['Certificates','viewCerts'],['Tasks','viewTasks'],['Contact list','viewClist'],['Due entries','viewDue'],['Counts & lists','viewCnts'],['Remove from portal','viewPw'],['Trash / Undo','delUndo'],['Survey','viewSurvey'],['Admissions','viewAdmn'],['Survey report','viewSvRep']];
